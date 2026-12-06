@@ -6,3 +6,4 @@ configs/snapshot-guard
 configs/quickshell
 scripts/mahadevanos-snapshot-guard
 LICENSE
+scripts/mahadevanos-reset-hyprland

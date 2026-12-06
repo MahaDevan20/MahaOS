@@ -5,7 +5,12 @@
 # Applications
 Applications	SUPER + Q	Open the terminal (kitty)
 Applications	SUPER + Return	Open the terminal (kitty) — same as Super + Q
-Applications	SUPER + D	Open the launcher (wofi): type to search apps, Enter to run
+Applications	SUPER + D	Open the launcher (MahaShell): type to search apps, Enter to run
+Applications	SUPER + V	Clipboard history (cliphist): pick an entry to copy it again
+Applications	SUPER + SHIFT + E	Quick settings: Wi-Fi, Bluetooth, volume, brightness, lock, reboot, power off
+Applications	SUPER + SHIFT + W	Choose the wallpaper
+Applications	SUPER + SHIFT + N	Notification centre (the clock in the panel opens it too)
+Applications	SUPER + ALT + R	Start or stop a screen recording, saved in ~/Videos
 Applications	SUPER + E	Open Dolphin, the file manager
 Applications	SUPER + SHIFT + S	Screenshot a region you select with the mouse, copied to the clipboard
 Applications	SUPER + PRINT	Screenshot the whole screen, copied to the clipboard
@@ -43,3 +48,4 @@ Hardware keys	XF86MonBrightnessDown	Screen dimmer (brightnessctl, needs a backli
 Session	SUPER + SHIFT + L	Lock the screen (loginctl lock-session)
 Session	SUPER + SHIFT + R	Reload the Hyprland configuration after editing it
 Session	SUPER + SHIFT + Q	Exit Hyprland (log out; SDDM comes back)
+Session	SUPER + SHIFT + ALT + R	Reset the desktop configuration to the shipped defaults (the last resort for a broken config; Ctrl+Alt+F2 is always a terminal)

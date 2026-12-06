@@ -15,6 +15,9 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="$PROJECT_ROOT/configs/hypr/hyprland.lua"
+# The config is split into modules/ (see the loader in hyprland.lua); every file
+# is read, in name order, so a bind in a module is documented exactly like one in
+# the entry file.
 TEXT="$PROJECT_ROOT/configs/hypr/shortcuts.tsv"
 EXTRA="$PROJECT_ROOT/configs/hypr/shortcuts-extra.md"
 OUT="$PROJECT_ROOT/learning/shortcuts.md"
@@ -43,8 +46,14 @@ done
 #   hl.bind(mod .. " + SHIFT + Q", ...)     -> SUPER + SHIFT + Q
 #   hl.bind("XF86AudioMute", ...)           -> XF86AudioMute
 #   hl.bind(mod .. " + " .. key, ...)       -> SUPER + 1..0 (<dispatcher>)
+mapfile -t sources < <(
+  printf '%s\n' "$CONFIG"
+  ls -1 "$(dirname "$CONFIG")/modules"/*.lua 2>/dev/null || true
+)
+(( ${#sources[@]} )) || { echo "no Hyprland config files found" >&2; exit 1; }
+
 mapfile -t binds < <(
-  grep -E '^[[:space:]]*hl\.bind\(' "$CONFIG" | while IFS= read -r line; do
+  cat "${sources[@]}" | grep -E '^[[:space:]]*hl\.bind\(' | while IFS= read -r line; do
     dispatch="$(sed -E 's/.*hl\.dsp\.([A-Za-z_.]+).*/\1/' <<<"$line")"
     arg="${line#hl.bind(}"
     # The columns are aligned with runs of spaces, so the first argument ends at
@@ -64,7 +73,7 @@ mapfile -t binds < <(
   done
 )
 
-(( ${#binds[@]} )) || { echo "no hl.bind() lines found in $CONFIG" >&2; exit 1; }
+(( ${#binds[@]} )) || { echo "no hl.bind() lines found in ${sources[*]}" >&2; exit 1; }
 
 declare -A action=() section=() used=() section_seen=()
 sections=()

@@ -14,7 +14,12 @@ drift from what the desktop actually does. Do not edit it by hand:
 |---|---|
 | `SUPER + Q` | Open the terminal (kitty) |
 | `SUPER + Return` | Open the terminal (kitty) — same as Super + Q |
-| `SUPER + D` | Open the launcher (wofi): type to search apps, Enter to run |
+| `SUPER + D` | Open the launcher (MahaShell): type to search apps, Enter to run |
+| `SUPER + V` | Clipboard history (cliphist): pick an entry to copy it again |
+| `SUPER + SHIFT + E` | Quick settings: Wi-Fi, Bluetooth, volume, brightness, lock, reboot, power off |
+| `SUPER + SHIFT + W` | Choose the wallpaper |
+| `SUPER + SHIFT + N` | Notification centre (the clock in the panel opens it too) |
+| `SUPER + ALT + R` | Start or stop a screen recording, saved in ~/Videos |
 | `SUPER + E` | Open Dolphin, the file manager |
 | `SUPER + SHIFT + S` | Screenshot a region you select with the mouse, copied to the clipboard |
 | `SUPER + PRINT` | Screenshot the whole screen, copied to the clipboard |
@@ -68,6 +73,7 @@ drift from what the desktop actually does. Do not edit it by hand:
 | `SUPER + SHIFT + L` | Lock the screen (loginctl lock-session) |
 | `SUPER + SHIFT + R` | Reload the Hyprland configuration after editing it |
 | `SUPER + SHIFT + Q` | Exit Hyprland (log out; SDDM comes back) |
+| `SUPER + SHIFT + ALT + R` | Reset the desktop configuration to the shipped defaults (the last resort for a broken config; Ctrl+Alt+F2 is always a terminal) |
 
 ## Live session only
 

@@ -4,6 +4,45 @@ All notable changes to MahaDevan's OS. Format loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added (2026-12-06): MahaShell desktop and branding (M4)
+- **MahaShell** — a Quickshell 0.3.2 shell (`configs/quickshell/`, 11 QML files)
+  shipped by `mahadevanos-settings` to `/usr/share/mahadevanos/quickshell/` and
+  started by `60-autostart.lua`. It provides the bar (workspaces from
+  `Quickshell.Hyprland`, clock, system tray, Wi-Fi/Bluetooth/volume/battery),
+  the application launcher (`DesktopEntries`), notification popups and a
+  notification centre, quick settings, clipboard history (`cliphist`),
+  screenshot and screen recording (`grim`/`slurp`, `wf-recorder`), a wallpaper
+  picker, and a hyprlock lock screen. Every control reads or writes live state:
+  NetworkManager and BlueZ through Quickshell's services, the default PipeWire
+  sink for volume, UPower for the battery, `loginctl`/`systemctl` for the
+  session. `configs/quickshell/UPSTREAM.md` records the pinned toolkit version,
+  its LGPL-3.0 licence and the upstream shells that were evaluated before
+  writing our own.
+- `qs ipc call mahashell launcher|settings|clipboard|wallpaper|center|close` is
+  the one IPC target the keybinds use.
+- **Hyprland config split into modules** (`/etc/xdg/hypr/modules/`: monitors,
+  environment, look, input, binds, autostart, rules) behind a loader that
+  `pcall`s each one, so a broken section cannot take the session down, plus
+  `mahadevanos-reset-hyprland` (SUPER + SHIFT + ALT + R) to restore the shipped
+  files and `/etc/xdg/hypr/hyprlock.conf` for the lock screen.
+- **Branding:** the MahaDevan SDDM greeter theme (our `Main.qml` on SDDM's
+  `SddmComponents 2.0` widgets, wallpaper background, clock, power/session
+  controls), selected by `/etc/sddm.conf.d/10-mahadevanos.conf`; Plymouth is now
+  enabled on the installed system (`plymouth` hook after `udev`, the branded
+  theme selected before `mkinitcpio -P`, `splash` in the installed kernel
+  command line).
+- `mahadevanos-learning`: `/usr/share/doc/mahadevanos/desktop.md` and
+  `mhelp desktop` — the panel, launcher, notifications, clipboard, wallpapers,
+  locking and what to do when the desktop misbehaves.
+- `documentation/desktop.md` (technical) and `tests/desktop/check-shell.sh`: the
+  offline M4 test (every QML file parses with `qmllint`, the loader and
+  `modules/` agree, every bind is documented, the repair script and keybind
+  exist, the greeter theme declares `Theme-API=2.0` and logs in, the ISO carries
+  `quickshell`/`cliphist`/`hyprlock`/`wf-recorder`/`plymouth`, and `mhelp desktop`
+  prints the guide). 54 checks.
+- New packages in `iso/packages/desktop.txt`: `quickshell`, `cliphist`,
+  `hyprlock`, `wf-recorder`, `libnotify`, `plymouth`.
+
 ### Added (2026-12-06): snapshots, snapshot boot and rollback (M3)
 - `mahadevanos-settings` ships `/etc/snapper/configs/root` with bounded retention:
   `NUMBER_LIMIT=10`, `NUMBER_LIMIT_IMPORTANT=5`, timeline 5 hourly / 7 daily /

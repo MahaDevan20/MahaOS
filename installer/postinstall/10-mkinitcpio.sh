@@ -82,10 +82,13 @@ cat >/etc/mkinitcpio.conf <<'EOF'
 # the snapshot boot panics or drops to an emergency shell as soon as anything
 # writes to /. The hook only acts when the mounted subvolume is ro, so normal
 # boots are untouched.
+# plymouth sits right after udev (the Arch-recommended position: it needs the
+# framebuffer device udev creates, and must start before the root filesystem is
+# mounted so it can take over from the kernel without a flash).
 MODULES=(btrfs)
 BINARIES=()
 FILES=()
-HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs)
+HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs)
 COMPRESSION="zstd"
 EOF
 
@@ -109,6 +112,17 @@ if [[ -f /etc/mkinitcpio.d/linux.preset ]]; then
 fi
 if [[ -f /etc/mkinitcpio.d/linux-lts.preset ]]; then
   sed -i "s|KERNEL|linux-lts|g" /etc/mkinitcpio.d/linux-lts.preset
+fi
+
+# Plymouth (M4): select the branded splash before the initramfs is built, so the
+# theme files are copied into it. `plymouth-set-default-theme` without -R only
+# writes /etc/plymouth/plymouthd.conf; the mkinitcpio run below does the rebuild.
+if command -v plymouth-set-default-theme >/dev/null 2>&1 &&
+   [[ -f /usr/share/plymouth/themes/mahadevanos/mahadevanos.plymouth ]]; then
+  echo ":: [mahadevanos] selecting the Plymouth theme"
+  plymouth-set-default-theme mahadevanos
+else
+  echo ":: [mahadevanos] plymouth not installed; skipping the boot splash"
 fi
 
 echo ":: [mahadevanos] regenerating initramfs"

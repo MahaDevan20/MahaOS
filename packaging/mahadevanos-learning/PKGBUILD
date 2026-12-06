@@ -12,8 +12,8 @@
 # compositor configuration.
 pkgname=mahadevanos-learning
 pkgver=0.1.0
-pkgrel=2
-pkgdesc="Offline help for MahaDevan's OS: command guide, shortcuts, network, mhelp"
+pkgrel=3
+pkgdesc="Offline help for MahaDevan's OS: command guide, shortcuts, network, desktop, mhelp"
 arch=('any')
 url="https://github.com/mahadevan"
 license=('MIT')
@@ -29,7 +29,7 @@ prepare() {
 
 package() {
   install -d "$pkgdir/usr/share/doc/mahadevanos"
-  for doc in commands shortcuts network recovery; do
+  for doc in commands shortcuts network recovery desktop; do
     install -m644 "$srcdir/learning/$doc.md" \
       "$pkgdir/usr/share/doc/mahadevanos/$doc.md"
   done

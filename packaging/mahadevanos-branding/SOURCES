@@ -13,3 +13,4 @@ configs/ufw/ufw.conf
 configs/ufw/default
 configs/sddm/10-mahadevanos.conf
 branding/os-release
+configs/sddm/theme

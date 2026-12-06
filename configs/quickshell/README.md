@@ -1,21 +1,61 @@
-# Quickshell desktop shell — M4 (PLANNED)
+# MahaShell — the MahaDevan's OS desktop shell
 
-The blueprint (M4) says to **adopt and fork an existing Quickshell-based Hyprland
-shell** rather than write one: a panel, launcher, notifications, quick settings,
-clipboard history, screenshot/recording, lock screen and wallpaper picker is a
-multi-month project on its own.
+Quickshell 0.3.2 QML shipped by `mahadevanos-settings` to
+`/usr/share/mahadevanos/quickshell/` and started by
+`/etc/xdg/hypr/modules/60-autostart.lua`:
 
-Nothing is vendored here yet, on purpose. Before adding one:
+```
+qs -p /usr/share/mahadevanos/quickshell/shell.qml
+```
 
-1. Pick a maintained upstream (for example Caelestia or end-4's dots).
-2. Record the upstream URL, commit hash and **license** (GPL-3.0 and MIT are both
-   acceptable; `${license}` must be compatible with this repo's MIT license for
-   the parts we keep).
-3. Vendor it under `configs/quickshell/upstream/` with the license file intact.
-4. Rebrand only the strings, colours and icons; keep the structure so upstream
-   fixes can be merged.
-5. Pin the commit in `configs/quickshell/UPSTREAM.md`.
+| File | What it is |
+|---|---|
+| `shell.qml` | root `Scope`: popup state, the `NotificationServer`, the bar, the IPC target |
+| `Bar.qml` | top panel, one window per monitor, reserves its height |
+| `BarButton.qml` | icon/label button used everywhere |
+| `BarWorkspaces.qml` | workspace pills 1…10 from `Quickshell.Hyprland` |
+| `BarClock.qml` | clock from `SystemClock`; click opens the notification centre |
+| `BarTray.qml` | `SystemTray` items with their `DBusMenu` |
+| `BarStatus.qml` | Wi-Fi, Bluetooth, volume, battery indicators |
+| `QuickSettings.qml` | Wi-Fi + networks, Bluetooth, volume, brightness, session, screenshot/record |
+| `Launcher.qml` | application launcher (`DesktopEntries`), type to filter |
+| `NotificationPopups.qml` | transient notification cards, top right |
+| `NotificationCenter.qml` | tracked notifications, clearable |
+| `ClipboardPanel.qml` | `cliphist` history, click to copy |
+| `WallpaperPanel.qml` | wallpaper picker, remembers the choice |
+| `Slider.qml`, `Cmd.qml` | shared slider and process helper |
+| `Theme.js` | palette shared with Kitty/Hyprland |
 
-Until then, M0–M3 systems boot without a Quickshell dependency: Hyprland itself is
-the session, and the panel controls come from `nm-applet`, `blueman-applet` and
-`wpctl`/`brightnessctl` keybinds.
+Every control acts on real system state — NetworkManager and BlueZ through
+Quickshell's services, the default PipeWire sink for volume, `brightnessctl`
+for the backlight, `loginctl`/`systemctl` for the session — and nothing is
+displayed that does not come from a live service.
+
+## Talking to the shell
+
+The keybinds in `configs/hypr/modules/50-binds.lua` and the shell share one IPC
+target:
+
+```bash
+qs ipc call mahashell launcher    # SUPER + D
+qs ipc call mahashell clipboard   # SUPER + V
+qs ipc call mahashell settings    # SUPER + SHIFT + E
+qs ipc call mahashell wallpaper   # SUPER + SHIFT + W
+qs ipc call mahashell center      # SUPER + SHIFT + N
+qs ipc call mahashell close       # close whatever is open
+```
+
+## If the shell misbehaves
+
+The panel is a normal Wayland client: if `quickshell` crashes, the compositor
+and every window keep running and the keybinds still work (they call
+`qs ipc`, which simply fails). Restart it from a terminal:
+
+```bash
+pkill -x quickshell; qs -p /usr/share/mahadevanos/quickshell/shell.qml &
+```
+
+`qs -p … -c` prints QML errors to stderr; that is the first thing to read.
+
+Provenance (toolkit version, licence, why no upstream shell was forked):
+[`UPSTREAM.md`](UPSTREAM.md).

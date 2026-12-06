@@ -4,8 +4,8 @@
 # from the paths in SOURCES, so the package builds in a clean chroot without network.
 pkgname=mahadevanos-branding
 pkgver=0.1.0
-pkgrel=1
-pkgdesc="Branding, boot theme and system defaults for MahaDevan's OS"
+pkgrel=2
+pkgdesc="Branding, GRUB/SDDM/Plymouth themes and system defaults for MahaDevan's OS"
 arch=('any')
 url="https://github.com/mahadevan"
 license=('MIT')
@@ -45,6 +45,17 @@ package() {
     "$pkgdir/usr/share/plymouth/themes/mahadevanos/background.png"
   install -m644 "$srcdir/branding/plymouth/logo.png" \
     "$pkgdir/usr/share/plymouth/themes/mahadevanos/logo.png"
+
+  # SDDM theme (M4): our own greeter, next to the drop-in that selects it.
+  install -d "$pkgdir/usr/share/sddm/themes/mahadevanos"
+  install -m644 "$srcdir/configs/sddm/theme/Main.qml" \
+    "$pkgdir/usr/share/sddm/themes/mahadevanos/Main.qml"
+  install -m644 "$srcdir/configs/sddm/theme/metadata.desktop" \
+    "$pkgdir/usr/share/sddm/themes/mahadevanos/metadata.desktop"
+  install -m644 "$srcdir/configs/sddm/theme/theme.conf" \
+    "$pkgdir/usr/share/sddm/themes/mahadevanos/theme.conf"
+  install -m644 "$srcdir/configs/sddm/theme/angle-down.png" \
+    "$pkgdir/usr/share/sddm/themes/mahadevanos/angle-down.png"
 
   # SDDM drop-in
   install -Dm644 "$srcdir/configs/sddm/10-mahadevanos.conf" \

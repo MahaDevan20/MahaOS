@@ -15,7 +15,9 @@ GRUB_TIMEOUT_STYLE=menu
 # boot test) can pick as the fallback.
 GRUB_DISABLE_SUBMENU=y
 GRUB_DISTRIBUTOR="MahaDevan OS"
-GRUB_CMDLINE_LINUX_DEFAULT="quiet nowatchdog zswap.enabled=0"
+# `splash` hands the console over to Plymouth (the branded boot splash); it is
+# inert when the plymouth hook is not in the initramfs.
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash nowatchdog zswap.enabled=0"
 GRUB_CMDLINE_LINUX=""
 
 # `linux` is the default entry, `linux-lts` stays as the recovery fallback.

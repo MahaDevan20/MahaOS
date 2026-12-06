@@ -16,6 +16,16 @@ wl-clipboard
 swaybg
 xdg-utils
 
+# Desktop shell (M4): MahaShell on Quickshell, plus the binaries its panel and
+# the Hyprland keybinds call: cliphist for the clipboard history, hyprlock for
+# the lock screen, wf-recorder for screen recording, libnotify for notify-send
+# from scripts.
+quickshell
+cliphist
+hyprlock
+wf-recorder
+libnotify
+
 # Display manager
 sddm
 
@@ -49,6 +59,10 @@ noto-fonts-emoji
 ttf-dejavu
 ttf-liberation
 cantarell-fonts
+
+# Boot splash (M4): the themable splash is enabled by the installed system's
+# mkinitcpio hook; the live ISO keeps the plain kernel messages.
+plymouth
 
 # System tools
 snapper
