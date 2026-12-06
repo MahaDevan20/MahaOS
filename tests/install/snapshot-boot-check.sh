@@ -54,12 +54,17 @@ ESP="${MAHADEVANOS_TEST_ESP:-/dev/vda1}"
 
 echo "=== booted from the Snapshots submenu"
 cat /proc/cmdline | tr ' ' '\n' | grep -E '^(root|rootflags)=' || true
-snapnum="$(sed -n 's|.*subvol=/@snapshots/\([0-9][0-9]*\)/snapshot.*|\1|p' /proc/cmdline | head -1)"
+# grub-btrfs writes subvol="@snapshots/N/snapshot": the value is quoted and the
+# leading slash is not guaranteed, so neither may be required here.
+snapnum="$(sed -n 's|.*subvol="\{0,1\}/\{0,1\}@snapshots/\([0-9][0-9]*\)/snapshot.*|\1|p' /proc/cmdline | head -1)"
 if [[ -z "$snapnum" ]]; then
   fail "the kernel command line does not name a /@snapshots/<N>/snapshot root: this is not a snapshot boot"
-else
-  ok "the kernel command line boots /@snapshots/$snapnum/snapshot"
+  # Nothing below may run: it renames subvolumes, and that is only safe when a
+  # snapshot has already been identified as the replacement root.
+  echo "SNAPSHOT BOOT RESULT: FAILED"
+  exit 1
 fi
+ok "the kernel command line boots /@snapshots/$snapnum/snapshot"
 snap_sub="/.snapshots/${snapnum:-0}/snapshot"
 
 root_fstype="$(findmnt -no FSTYPE / 2>/dev/null)"
@@ -150,6 +155,17 @@ if run_root btrfs subvolume snapshot "$TOP/@snapshots/$snapnum/snapshot" "$TOP/@
   ok "created @ from snapshot $snapnum"
 else
   fail "btrfs subvolume snapshot failed"
+  # Never leave the disk with no root subvolume: put the old root back.
+  if run_root test -e "$TOP/@"; then
+    run_root btrfs subvolume delete "$TOP/@" || true
+  fi
+  if run_root mv "$TOP/@.broken" "$TOP/@"; then
+    echo "note: renamed @.broken back to @; the disk still has a bootable root"
+  else
+    fail "cannot restore @ from @.broken: the disk has no root subvolume"
+  fi
+  echo "SNAPSHOT BOOT RESULT: FAILED"
+  exit 1
 fi
 # A snapshot of a read-only subvolume is read-only too; the new root must be
 # writable or nothing can boot from it.
@@ -197,8 +213,17 @@ for k in linux linux-lts; do
     fail "the restored tree lacks vmlinuz-$k"
   fi
 done
-run_root grep -q 'subvol=@' "$TGT/etc/fstab" && ok "the restored fstab still mounts subvol=@" \
-  || fail "the restored fstab has no subvol=@ entry"
+# Calamares writes the subvolume from mount.conf verbatim, i.e. subvol=/@, so the
+# leading slash is optional here. Ask the / line itself, not the whole file: the
+# @home/@log/@cache/@snapshots lines would satisfy a file-wide search anyway.
+root_fstab_line="$(run_root grep -E '^[^#]*[[:space:]]/[[:space:]]+btrfs[[:space:]]' "$TGT/etc/fstab" 2>/dev/null | head -1)"
+echo "     fstab / entry: ${root_fstab_line:-<missing>}"
+if [[ "$root_fstab_line" =~ subvol=/?@([,[:space:]]|$) ]]; then
+  ok "the restored fstab still mounts / from the @ subvolume"
+else
+  fail "the restored fstab does not mount / from the @ subvolume"
+  run_root cat "$TGT/etc/fstab"
+fi
 
 echo "=== regenerate the initramfs and the GRUB menu for the restored system"
 if run_root chroot "$TGT" mkinitcpio -P >/tmp/rollback-mkinitcpio.log 2>&1; then

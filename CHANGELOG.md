@@ -4,6 +4,80 @@ All notable changes to MahaDevan's OS. Format loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added (2026-12-06): snapshots, snapshot boot and rollback (M3)
+- `mahadevanos-settings` ships `/etc/snapper/configs/root` with bounded retention:
+  `NUMBER_LIMIT=10`, `NUMBER_LIMIT_IMPORTANT=5`, timeline 5 hourly / 7 daily /
+  2 weekly / 1 monthly / 0 yearly, a 30-minute `*_MIN_AGE` so the snapshot taken
+  during a bad update is not deleted while it is needed, and `SPACE_LIMIT=0.5` /
+  `FREE_LIMIT=0.2` so a filling disk triggers cleanup instead of becoming
+  unusable.
+- `mahadevanos-snapshot-guard` (+ `mahadevanos-snapshot-guard.timer`): marks the
+  newest snapshot `cleanup-algorithm=number` + `important=yes` and releases the
+  previous anchor, so snapper's number *and* timeline algorithms can never
+  delete the last known-good snapshot while anchors still cannot pile up. State
+  in `/var/lib/mahadevanos/snapshot-anchor`; runs five minutes after boot and
+  hourly (before `snapper-cleanup.timer`) and once at the end of the install.
+- `installer/postinstall/40-snapshots.sh` creates the snapper config in the
+  target, enables `snap-pac`, `grub-btrfsd` and the guard timer with
+  `systemctl --root=/`, runs every snapper call with `--no-dbus` (there is no
+  snapperd during the install), inserts the `grub-btrfs-overlayfs` mkinitcpio
+  hook **last** in `HOOKS`, and takes the first snapshot and anchor before the
+  install ends; `99-cleanup.sh` re-enables snap-pac afterwards and `25-sudo.sh`
+  adds the wheel rule snapper needs.
+- GRUB: the grub-btrfs **Snapshots** submenu after the kernel entries, `linux`
+  as entry 0, `linux-lts` as the visible fallback (entry 3), and
+  `GRUB_TIMEOUT=5` with `GRUB_TIMEOUT_STYLE=menu` so the menu is shown and
+  readable rather than skipped.
+- `mahadevanos-learning`: `/usr/share/doc/mahadevanos/recovery.md` and
+  `mhelp recovery`, so the beginner guide is on the installed system.
+- `documentation/recovery/`: `README.md` (layout, what enforces retention, how to
+  rebuild the menu), `boot-snapshot.md` (boot a snapshot read-only through the
+  overlay), `rollback.md` and `repair-grub.md`. Rollback is documented as rename
+  `@` to `@.broken`, snapshot `@snapshots/<N>/snapshot` to `@`, clear the
+  read-only flag, then `mkinitcpio -P` + `grub-mkconfig`: once a snapshot is
+  booted `/` is an overlay, so `snapper rollback` refuses to run.
+- `tests/install/snapshots-check.sh` (`scripts/test-install-auto.sh
+  --snapshots`) and `tests/install/snapshot-boot-check.sh` (`--snapshot-boot`),
+  with `GRUB_DOWN`/`GRUB_RIGHT`/`GRUB_SUB_DOWN`/`GRUB_LEAF` support in
+  `scripts/qemu-serial-run.py` and `scripts/test-install-auto.sh` so the QEMU
+  test drives the serial menu top menu -> Snapshots -> snapshot -> kernel.
+
+### Verified (2026-12-06) on `mahadevanos-2026.11.25-x86_64.iso`
+- Phase A (`--snapshots`) on a GUI-installed qcow2 disk: reinstalling `linux`
+  with pacman produced a pre/post snapshot pair, the guard marked the newest one
+  `important=yes`, both appeared in the GRUB **Snapshots** submenu, and the
+  system was then broken on purpose (`rm /usr/bin/kitty`, break marker); the
+  menu plan was `down 15 right 1 subdown 1 leaf 2`.
+- Phase B (`--snapshot-boot`) booted that snapshot from the submenu: `/` was an
+  overlay whose lower layer was the snapshot, the snapshot stayed read-only,
+  `/usr/bin/kitty` was back and the break marker absent, `@home` and
+  `@snapshots` were untouched, and writes to `/` landed in the tmpfs upper
+  layer. The documented rollback then turned the disk back into a working
+  system: `@` re-snapshotted from the snapshot, fstab still mounting `subvol=/@`,
+  `mkinitcpio -P` and `grub-mkconfig` regenerated, `/boot` still `C`-flagged and
+  4096-aligned, both initramfs carrying the overlayfs hook, `linux` entry 0,
+  `linux-lts` entry 3, the Snapshots submenu and a 5 s timeout still present.
+- `--boot-installed --kernel both` booted the rolled-back disk twice and reached
+  the login prompt on both kernels (`7.3.7-arch1-1` and `6.18.60-1-lts`), so the
+  rollback keeps a bootable system on the default kernel and on the LTS fallback.
+
+### Fixed (2026-12-06): the snapshot tests could not see the menu they were testing
+- `tests/install/snapshot-boot-check.sh` demanded `subvol=@` in the restored
+  fstab. Calamares writes the subvolume from `mount.conf` verbatim, i.e.
+  `subvol=/@,defaults,noatime,compress=zstd:1`, so the check failed on every run
+  although the rollback had worked. It now matches the `/` line itself, accepts
+  either spelling, and prints that line into the evidence (a file-wide search
+  would also have been satisfied by the `@home`/`@log`/`@snapshots` lines).
+- `tests/install/snapshots-check.sh` counts top-level menu entries by brace depth
+  (GRUB indents the kernel entries inside `if` blocks), regenerates `grub.cfg`
+  and `grub-btrfs.cfg` before auditing them, parses snapshot numbers from
+  snapper's plain table (`--csvout` quotes descriptions, which made every count
+  0), and boots the snapshot grub-btrfs actually lists instead of a guess.
+- `scripts/test-install-auto.sh` forwards the menu plan
+  (`down N right R subdown M leaf L`) to `scripts/qemu-serial-run.py`, which
+  opens the Snapshots submenu with Enter and then selects the snapshot row and
+  the kernel leaf entry.
+
 ### Added (2026-11-23): learning material, generated shortcuts, /boot padding hooks
 - `mahadevanos-learning` (package): `/usr/share/doc/mahadevanos/commands.md`
   (beginner command guide: one line and one example per command, plus safety),

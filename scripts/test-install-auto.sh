@@ -265,11 +265,13 @@ case "$MODE" in
     [[ -f "$DISK" ]] || die "$DISK does not exist; run --install first"
     [[ -f "$PLAN_FILE" ]] || die "no $PLAN_FILE; run --snapshots first"
     read -r plan <"$PLAN_FILE"
-    # "down <N> right <R> subdown <M>" from tests/install/snapshots-check.sh.
-    grub_down="" grub_right=0 grub_sub_down=0
-    read -r _ grub_down _ grub_right _ grub_sub_down <<<"$plan"
+    # "down <N> right <R> subdown <M> leaf <L>" from tests/install/snapshots-check.sh.
+    grub_down="" grub_right=0 grub_sub_down=0 grub_leaf=0
+    read -r _ grub_down _ grub_right _ grub_sub_down _ grub_leaf <<<"$plan"
     [[ "$grub_down" =~ ^[0-9]+$ ]] || die "unreadable boot plan '$plan' in $PLAN_FILE"
-    log "booting the snapshot: GRUB plan '$plan' (down $grub_down, right $grub_right, subdown $grub_sub_down)"
+    [[ "$grub_sub_down" =~ ^[0-9]+$ && "$grub_leaf" =~ ^[0-9]+$ ]] \
+      || die "the boot plan '$plan' in $PLAN_FILE has no subdown/leaf indices"
+    log "booting the snapshot: GRUB plan '$plan' (down $grub_down, right $grub_right, subdown $grub_sub_down, leaf $grub_leaf)"
     rm -f "$MON_SOCK" "$SER_SOCK" "$PIDFILE"
     start_vm
 
@@ -279,6 +281,7 @@ case "$MODE" in
     snapboot_status=0
     pass="${INSTALL_PASS:-test}"
     GRUB_DOWN="$grub_down" GRUB_RIGHT="$grub_right" GRUB_SUB_DOWN="$grub_sub_down" \
+      GRUB_LEAF="$grub_leaf" \
       LIVE_USER="${INSTALL_USER:-tester}" LIVE_PASS="$pass" \
       USE_SUDO=0 REMOTE_ENV="INSTALL_PASS='$pass'" \
       LOGIN_TIMEOUT=300 RUN_TIMEOUT="${SNAPSHOT_TIMEOUT:-2400}" \

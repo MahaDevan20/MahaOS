@@ -1,7 +1,7 @@
 # Recovery: snapshots, rollback and GRUB repair
 
-Status: **TESTED** on an installed QEMU disk (2026-11-24). Evidence in
-`tests/evidence/2026-11-24/`.
+Status: **TESTED** on an installed QEMU disk (2026-12-06). Evidence in
+`tests/evidence/2026-12-06/`.
 
 This directory is the technical guide. The beginner page ships on every
 installed system as `/usr/share/doc/mahadevanos/recovery.md` (`mhelp recovery`).

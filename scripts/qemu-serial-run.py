@@ -28,13 +28,16 @@ LOGIN_TIMEOUT = float(os.environ.get("LOGIN_TIMEOUT", "420"))
 # recovery -- so 0 is the regular linux kernel and 3 is linux-lts;
 # tests/install/gui-install-audit.sh asserts that layout on the installed
 # grub.cfg before the boot test relies on it.
-# A snapshot boot lives one level down: after the Down presses, GRUB_RIGHT Enter
-# presses open the highlighted submenu (grub-btrfs' "Snapshots") and
-# GRUB_SUB_DOWN moves inside it before Enter boots. tests/install/snapshots-check.sh
-# prints the plan ("down N right 1 subdown M") from grub-btrfs.cfg.
+# A snapshot boot lives two levels down: Enter opens the highlighted submenu
+# (grub-btrfs' "Snapshots"), GRUB_SUB_DOWN selects the snapshot row, Enter opens
+# that snapshot's kernel menu and GRUB_LEAF selects the kernel before the final
+# Enter boots. tests/install/snapshots-check.sh prints the plan
+# ("down N right 1 subdown M leaf L") from grub.cfg and grub-btrfs.cfg.
+# GRUB_LEAF=-1 boots whatever is highlighted after GRUB_SUB_DOWN.
 GRUB_DOWN = int(os.environ.get("GRUB_DOWN", "-1"))
 GRUB_RIGHT = int(os.environ.get("GRUB_RIGHT", "0"))
 GRUB_SUB_DOWN = int(os.environ.get("GRUB_SUB_DOWN", "0"))
+GRUB_LEAF = int(os.environ.get("GRUB_LEAF", "-1"))
 # The live session needs sudo (passwordless there); an installed system must not,
 # so its checks run unprivileged.
 USE_SUDO = os.environ.get("USE_SUDO", "1") != "0"
@@ -111,13 +114,25 @@ if GRUB_DOWN >= 0:
             sock.sendall(b"\x1b[B")  # Down
             time.sleep(0.4)
         for _ in range(GRUB_RIGHT):
-            sock.sendall(b"\x1b[C")  # Right: open the highlighted submenu
-            time.sleep(0.6)
+            sock.sendall(b"\r")  # Enter: open the highlighted submenu
+            time.sleep(0.8)
         for _ in range(GRUB_SUB_DOWN):
             sock.sendall(b"\x1b[B")  # Down inside the submenu
             time.sleep(0.4)
-        sock.sendall(b"\r")  # Enter
-        if GRUB_RIGHT:
+        if GRUB_LEAF >= 0:
+            sock.sendall(b"\r")  # Enter: open the snapshot's kernel menu
+            time.sleep(0.8)
+            for _ in range(GRUB_LEAF):
+                sock.sendall(b"\x1b[B")  # Down to the kernel entry
+                time.sleep(0.4)
+        sock.sendall(b"\r")  # Enter: boot
+        if GRUB_LEAF >= 0:
+            print(
+                f"GRUB: opened Snapshots, selected entry {GRUB_SUB_DOWN}, opened it"
+                f" and selected kernel {GRUB_LEAF} after {GRUB_DOWN} top-level Down presses",
+                file=sys.stderr,
+            )
+        elif GRUB_RIGHT:
             print(
                 f"GRUB: opened a submenu and selected entry {GRUB_SUB_DOWN}"
                 f" after {GRUB_DOWN} top-level Down presses",

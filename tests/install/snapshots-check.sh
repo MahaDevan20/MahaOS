@@ -330,11 +330,31 @@ fi
 echo "=== the snapshot is bootable: grub-btrfs.cfg lists it"
 run_root grep -cE '^[[:space:]]*menuentry ' /tmp/grub-btrfs.cfg.audit 2>/dev/null |
   while IFS= read -r n; do printf '     grub-btrfs.cfg menuentries: %s\n' "$n"; done
-if grep -q "/@snapshots/$newest/snapshot" /tmp/grub-btrfs.cfg.audit 2>/dev/null; then
-  ok "grub-btrfs.cfg boots /@snapshots/$newest/snapshot"
+# The menu lists what existed when grub-btrfs last ran, so regenerate it now:
+# this run has just created snapshots, and the boot plan has to point at a
+# snapshot GRUB will really offer.
+if run_root grub-mkconfig -o /boot/grub/grub.cfg >/tmp/grub-mkconfig-snapshots.log 2>&1; then
+  run_root cp /boot/grub/grub.cfg /tmp/grub.cfg.audit 2>/dev/null || true
+  run_root cp /boot/grub/grub-btrfs.cfg /tmp/grub-btrfs.cfg.audit 2>/dev/null || true
+  run_root chmod a+r /tmp/grub.cfg.audit /tmp/grub-btrfs.cfg.audit 2>/dev/null || true
 else
-  fail "grub-btrfs.cfg has no entry for snapshot $newest"
-  grep -o 'subvol=/@snapshots/[0-9]*/snapshot' /tmp/grub-btrfs.cfg.audit 2>/dev/null | sort -u | head -5
+  fail "grub-mkconfig failed before the snapshot audit"
+  tail -10 /tmp/grub-mkconfig-snapshots.log
+fi
+boot_target="$(grep -o '@snapshots/[0-9][0-9]*/snapshot' /tmp/grub-btrfs.cfg.audit 2>/dev/null |
+  sed 's|.*/\([0-9][0-9]*\)/snapshot|\1|' | sort -n | tail -1)"
+if [[ -z "$boot_target" ]]; then
+  fail "grub-btrfs.cfg lists no snapshot at all"
+  boot_target="$newest"
+elif [[ "$boot_target" != "$newest" ]]; then
+  printf 'note: the menu lists snapshot %s (newest is %s); phase B boots %s\n' \
+    "$boot_target" "$newest" "$boot_target"
+fi
+if grep -q "/@snapshots/$boot_target/snapshot" /tmp/grub-btrfs.cfg.audit 2>/dev/null; then
+  ok "grub-btrfs.cfg boots /@snapshots/$boot_target/snapshot"
+else
+  fail "grub-btrfs.cfg has no entry for snapshot $boot_target"
+  grep -o '@snapshots/[0-9]*/snapshot' /tmp/grub-btrfs.cfg.audit 2>/dev/null | sort -u | tail -5
 fi
 # The kernel line has to name the snapshot as a subvolume; grub-btrfs quotes the
 # value and the leading slash varies by version, so look at the line itself.
@@ -356,8 +376,8 @@ align_report() {
   return $bad
 }
 align_report || true
-if [[ -n "$newest" ]]; then
-  snap_boot="/.snapshots/$newest/snapshot/boot"
+if [[ -n "$boot_target" ]]; then
+  snap_boot="/.snapshots/$boot_target/snapshot/boot"
   if run_root test -d "$snap_boot"; then
     ok "the snapshot contains its own /boot"
     for f in vmlinuz-linux vmlinuz-linux-lts initramfs-linux.img initramfs-linux-lts.img; do
@@ -374,7 +394,7 @@ if [[ -n "$newest" ]]; then
       fail "the snapshot's initramfs has no overlayfs hook: it cannot boot read-only"
     fi
   else
-    fail "snapshot $newest has no /boot directory"
+    fail "snapshot $boot_target has no /boot directory"
   fi
 fi
 
@@ -392,21 +412,65 @@ else
   fail "could not write the break marker"
 fi
 
-echo "=== GRUB plan for phase B (boot snapshot $newest)"
-top_entries="$(grep -c '^menuentry ' /tmp/grub.cfg.audit)"
-sub_idx="$(awk -v want="/@snapshots/$newest/snapshot" '
-  /^[[:space:]]*menuentry / { idx++ }
-  idx && index($0, want) { print idx-1; exit }
+echo "=== GRUB plan for phase B (boot snapshot $boot_target)"
+# GRUB lands on the first entry, so N Downs reach the (N+1)th. Every top-level
+# entry above the Snapshots submenu counts, including "UEFI Firmware Settings":
+# grub.cfg writes that one indented inside an `if [ x$grub_platform = xefi ]`, so
+# it is matched by brace depth rather than by column. Counting only the kernel
+# entries lands on UEFI and reboots into the firmware menu instead of booting.
+mapfile -t pre_items < <(awk '
+  { opens = gsub(/\{/, "{"); closes = gsub(/\}/, "}") }
+  depth == 0 && /^[[:space:]]*(menuentry|submenu) / {
+    if (tolower($0) ~ /snapshot/) exit
+    print
+    n++
+  }
+  { depth += opens - closes }
+  END { }
+' /tmp/grub.cfg.audit 2>/dev/null)
+top_entries="${#pre_items[@]}"
+printf '     top-level entries before Snapshots: %s\n' "$top_entries"
+printf '       %s\n' "${pre_items[@]}"
+# Inside Snapshots each row is itself a submenu (grub-btrfs nests the kernel
+# entries), so the plan needs both its index there and the kernel's index inside
+# it: booting takes Down*N, Enter, Down*sub, Enter, Down*leaf, Enter.
+# grub-btrfs labels the row "| date | @snapshots/N/snapshot | type | description |",
+# with no leading slash on the subvolume, so match the label itself.
+sub_idx="$(awk -v want="@snapshots/$boot_target/snapshot" '
+  { opens = gsub(/\{/, "{"); closes = gsub(/\}/, "}") }
+  depth == 0 && /^[[:space:]]*submenu / && index($0, want) { print n; exit }
+  depth == 0 && /^[[:space:]]*(menuentry|submenu) / { n++ }
+  { depth += opens - closes }
+' /tmp/grub-btrfs.cfg.audit 2>/dev/null)"
+leaf_idx="$(awk -v want="@snapshots/$boot_target/snapshot" '
+  !found && /^[[:space:]]*submenu / && index($0, want) { found = 1; next }
+  found && /^}/ { exit }
+  found && /^[[:space:]]*(menuentry|submenu) / {
+    if ($0 ~ /vmlinuz-linux & initramfs-linux\.img/ && $0 !~ /fallback/ && $0 !~ /lts/) {
+      print n
+      exit
+    }
+    n++
+  }
 ' /tmp/grub-btrfs.cfg.audit 2>/dev/null)"
 printf 'top-level menuentries: %s\n' "${top_entries:-0}"
 if [[ -z "$sub_idx" ]]; then
-  fail "could not find snapshot $newest inside the Snapshots submenu"
+  fail "could not find snapshot $boot_target inside the Snapshots submenu"
   sub_idx=0
 else
-  ok "snapshot $newest is submenu entry $sub_idx"
+  ok "snapshot $boot_target is submenu entry $sub_idx"
 fi
-printf 'SNAPSHOT TO BOOT: %s\n' "${newest:-none}"
-printf 'SNAPSHOT BOOT PLAN: down %s right 1 subdown %s\n' "${top_entries:-0}" "$sub_idx"
+if [[ -n "$leaf_idx" ]]; then
+  ok "the linux kernel is entry $leaf_idx of that snapshot's menu"
+else
+  fail "snapshot $boot_target lists no vmlinuz-linux & initramfs-linux.img entry"
+  leaf_idx=0
+fi
+printf '     first entries in the Snapshots submenu:\n'
+grep -oE "menuentry '[^']*'" /tmp/grub-btrfs.cfg.audit 2>/dev/null | head -3 | sed 's/^/       /'
+printf 'SNAPSHOT TO BOOT: %s\n' "${boot_target:-none}"
+printf 'SNAPSHOT BOOT PLAN: down %s right 1 subdown %s leaf %s\n' \
+  "${top_entries:-0}" "$sub_idx" "$leaf_idx"
 
 echo
 if (( rc == 0 )); then
