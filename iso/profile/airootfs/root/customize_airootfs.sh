@@ -49,6 +49,20 @@ for vmlinuz in /boot/vmlinuz-*; do
   echo ":: [mahadevanos] kept $(basename "$vmlinuz") for the installed system"
 done
 
+# The GRUB theme has the same problem: mahadevanos-branding installs it under
+# /boot/grub/themes/mahadevanos, and _cleanup_pacstrap_dir deletes /boot before
+# the squashfs is built, so the installer's unpackfs never saw it. The installed
+# system therefore booted with GRUB's plain fallback menu even though
+# GRUB_THEME pointed at the missing directory. Keep a copy outside /boot for
+# postinstall/10-mkinitcpio.sh to restore before grub-mkconfig runs.
+if [[ -d /boot/grub/themes/mahadevanos ]]; then
+  install -d -m 755 /usr/lib/mahadevanos/grub-themes
+  cp -a /boot/grub/themes/mahadevanos /usr/lib/mahadevanos/grub-themes/
+  echo ":: [mahadevanos] kept the GRUB theme for the installed system"
+else
+  echo ":: [mahadevanos] WARNING: /boot/grub/themes/mahadevanos missing; the installed system will use the fallback GRUB menu" >&2
+fi
+
 # The live account gets the same practice folder a new user gets from /etc/skel
 # (mahadevanos-learning). Only that folder: liveuser's own hyprland.lua must not
 # be replaced by the skel copy, which does not start the installer.
