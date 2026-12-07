@@ -69,6 +69,27 @@ for kernel in linux linux-lts; do
   echo ":: [mahadevanos] /boot/vmlinuz-$kernel ${size} bytes from $src"
 done
 
+# The GRUB theme is packaged under /boot/grub/themes/mahadevanos, but mkarchiso
+# empties /boot before building the squashfs (the same reason the kernels above
+# are restored), so the unpacked target has no theme and GRUB fell back to its
+# plain menu. customize_airootfs.sh keeps a copy outside /boot; put it back now,
+# before the bootloader module runs grub-mkconfig.
+if [[ -d /usr/lib/mahadevanos/grub-themes/mahadevanos ]]; then
+  echo ":: [mahadevanos] restoring the GRUB theme"
+  install -d -m 755 /boot/grub/themes
+  rm -rf /boot/grub/themes/mahadevanos
+  cp -a /usr/lib/mahadevanos/grub-themes/mahadevanos /boot/grub/themes/
+  for f in theme.txt background.png; do
+    if [[ ! -s "/boot/grub/themes/mahadevanos/$f" ]]; then
+      echo ":: [mahadevanos] ERROR: /boot/grub/themes/mahadevanos/$f is missing" >&2
+      exit 1
+    fi
+  done
+else
+  echo ":: [mahadevanos] ERROR: the GRUB theme is missing from /usr/lib/mahadevanos/grub-themes" >&2
+  exit 1
+fi
+
 echo ":: [mahadevanos] restoring /etc/mkinitcpio.conf"
 cat >/etc/mkinitcpio.conf <<'EOF'
 # Generated for the installed system by MahaDevan's OS post-install.

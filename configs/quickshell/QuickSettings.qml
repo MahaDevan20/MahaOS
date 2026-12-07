@@ -70,10 +70,13 @@ PanelWindow {
                 width: parent.width
                 spacing: 8
 
-                IconImage {
+                Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitSize: 18
-                    source: Quickshell.iconPath(Networking.wifiEnabled ? "network-wireless" : "network-wireless-disabled", true)
+                    width: 20
+                    text: Networking.wifiEnabled ? Theme.glyphWifi : Theme.glyphWifiOff
+                    color: Networking.wifiEnabled ? Theme.accent : Theme.dim
+                    font.family: Theme.monoFont
+                    font.pixelSize: 15
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -87,7 +90,7 @@ PanelWindow {
                     elide: Text.ElideRight
                 }
                 BarButton {
-                    icon: Networking.wifiEnabled ? "network-wireless" : "network-wireless-disabled"
+                    glyph: Networking.wifiEnabled ? Theme.glyphWifi : Theme.glyphWifiOff
                     label: Networking.wifiEnabled ? "On" : "Off"
                     active: Networking.wifiEnabled
                     onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
@@ -131,12 +134,14 @@ PanelWindow {
                             font.family: Theme.monoFont
                             font.pixelSize: 10
                         }
-                        IconImage {
+                        Text {
                             anchors.left: parent.left
                             anchors.leftMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
-                            implicitSize: 14
-                            source: Quickshell.iconPath(net.modelData.connected ? "network-wireless" : "network-wireless-offline", true)
+                            text: Theme.glyphWifi
+                            color: net.modelData.connected ? Theme.accent : Theme.dim
+                            font.family: Theme.monoFont
+                            font.pixelSize: 12
                         }
                         MouseArea {
                             id: hover
@@ -155,10 +160,13 @@ PanelWindow {
             Row {
                 width: parent.width
                 spacing: 8
-                IconImage {
+                Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitSize: 18
-                    source: Quickshell.iconPath(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? "bluetooth-active" : "bluetooth-disabled", true)
+                    width: 20
+                    text: Theme.glyphBt
+                    color: (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled) ? Theme.accent : Theme.dim
+                    font.family: Theme.monoFont
+                    font.pixelSize: 15
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -186,10 +194,13 @@ PanelWindow {
             Row {
                 width: parent.width
                 spacing: 8
-                IconImage {
+                Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitSize: 18
-                    source: Quickshell.iconPath(win.sink && win.sink.audio && win.sink.audio.muted ? "audio-volume-muted" : "audio-volume-high", true)
+                    width: 20
+                    text: (win.sink && win.sink.audio && win.sink.audio.muted) ? Theme.glyphMuted : Theme.glyphVolume
+                    color: Theme.fg
+                    font.family: Theme.monoFont
+                    font.pixelSize: 15
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -212,7 +223,7 @@ PanelWindow {
                     }
                 }
                 BarButton {
-                    icon: win.sink && win.sink.audio && win.sink.audio.muted ? "audio-volume-muted" : "audio-volume-high"
+                    glyph: win.sink && win.sink.audio && win.sink.audio.muted ? Theme.glyphMuted : Theme.glyphVolume
                     active: win.sink && win.sink.audio && win.sink.audio.muted
                     onClicked: if (win.sink && win.sink.audio) win.sink.audio.muted = !win.sink.audio.muted
                 }
@@ -222,10 +233,13 @@ PanelWindow {
             Row {
                 width: parent.width
                 spacing: 8
-                IconImage {
+                Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitSize: 18
-                    source: Quickshell.iconPath("display-brightness", true)
+                    width: 20
+                    text: Theme.glyphBright
+                    color: Theme.fg
+                    font.family: Theme.monoFont
+                    font.pixelSize: 15
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -250,10 +264,10 @@ PanelWindow {
             Row {
                 width: parent.width
                 spacing: 6
-                BarButton { icon: "system-lock-screen";  label: "Lock";  onClicked: action.run(["loginctl", "lock-session"]) }
-                BarButton { icon: "application-exit";    label: "Logout"; onClicked: action.run(["hyprctl", "dispatch", "exit"]) }
-                BarButton { icon: "system-reboot";       label: "Reboot"; onClicked: action.run(["systemctl", "reboot"]) }
-                BarButton { icon: "system-shutdown";     label: "Off";    onClicked: action.run(["systemctl", "poweroff"]) }
+                BarButton { glyph: Theme.glyphLock;   label: "Lock";   onClicked: action.run(["sh", "-c", "pidof hyprlock >/dev/null || hyprlock"]) }
+                BarButton { glyph: Theme.glyphLogout; label: "Logout"; onClicked: action.run(["hyprctl", "dispatch", "exit"]) }
+                BarButton { glyph: Theme.glyphReboot; label: "Reboot"; onClicked: action.run(["systemctl", "reboot"]) }
+                BarButton { glyph: Theme.glyphPower;  label: "Off";    onClicked: action.run(["systemctl", "poweroff"]) }
             }
 
             // ---- Capture -----------------------------------------------------
@@ -261,7 +275,7 @@ PanelWindow {
                 width: parent.width
                 spacing: 6
                 BarButton {
-                    icon: "camera-photo"
+                    glyph: Theme.glyphCamera
                     label: "Screenshot"
                     onClicked: {
                         action.run(["sh", "-c", "grim -g \"$(slurp)\" - | wl-copy"])
@@ -269,7 +283,8 @@ PanelWindow {
                     }
                 }
                 BarButton {
-                    icon: "media-record"
+                    glyph: Theme.glyphRecord
+                    glyphColor: Theme.danger
                     label: "Record"
                     onClicked: {
                         action.run(["sh", "-c", "mkdir -p \"$HOME/Videos\"; " +
@@ -279,7 +294,7 @@ PanelWindow {
                     }
                 }
                 BarButton {
-                    icon: "folder-videos"
+                    glyph: Theme.glyphVideo
                     label: "Videos"
                     onClicked: { action.run(["dolphin", Quickshell.env("HOME") + "/Videos"]); win.shell.closeAll() }
                 }

@@ -383,13 +383,56 @@ for entry in mahadevanos-shortcuts mahadevanos-help; do
   [[ -f "$TARGET/usr/share/applications/$entry.desktop" ]] \
     && ok "target has $entry.desktop" || fail "target lacks $entry.desktop"
 done
-# The config composes binds from `local mod = "SUPER"`, so the file carries
-# `mod .. " + Q"`, not the literal text "SUPER + Q".
-if grep -qE '\+ Q".*exec_cmd' "$TARGET/etc/xdg/hypr/hyprland.lua" 2>/dev/null \
-   && grep -qE 'local mod[[:space:]]*=[[:space:]]*"SUPER"' "$TARGET/etc/xdg/hypr/hyprland.lua"; then
-  ok "target hyprland.lua binds Super + Q to a terminal"
+# The binds live in modules/50-binds.lua and are written as `mod .. " + Q"`
+# with `local mod = "SUPER"`, so hyprland.lua alone contains neither string.
+# Compose the entry point with every module it loads, in the same order, and
+# look for the bind the way the compositor sees it.
+hyprcfg="$(mktemp)"
+cat "$TARGET"/etc/xdg/hypr/hyprland.lua "$TARGET"/etc/xdg/hypr/modules/*.lua \
+  >"$hyprcfg" 2>/dev/null
+if grep -qE '\+ Q".*exec_cmd' "$hyprcfg" \
+   && grep -qE 'local mod[[:space:]]*=[[:space:]]*"SUPER"' "$hyprcfg"; then
+  ok "the shipped Hyprland config binds Super + Q to a terminal"
 else
-  fail "target hyprland.lua has no Super + Q bind"
+  fail "the shipped Hyprland config has no Super + Q bind"
+fi
+# M4: the panel must be launched from the packaged shell, not a live-ISO path.
+if grep -qE 'qs -p /usr/share/mahadevanos/quickshell/shell\.qml' "$hyprcfg"; then
+  ok "autostart launches MahaShell from /usr/share/mahadevanos/quickshell"
+else
+  fail "autostart does not launch the packaged MahaShell"
+fi
+rm -f "$hyprcfg"
+# M4 desktop surface that must be in the image, not only in the live session.
+for m4file in usr/share/mahadevanos/quickshell/shell.qml \
+              usr/share/sddm/themes/mahadevanos/Main.qml; do
+  [[ -s "$TARGET/$m4file" ]] && ok "target has $m4file" \
+    || fail "target lacks $m4file"
+done
+# The panel and terminal draw glyph icons, which need a Nerd Font; the package
+# name is Arch's, so match on the font family rather than a guessed path.
+nerdfont="$(find "$TARGET/usr/share/fonts" -iname 'JetBrainsMonoNerdFont*.ttf' \
+  -print -quit 2>/dev/null)"
+if [[ -n "$nerdfont" ]]; then
+  ok "target ships a JetBrains Mono Nerd Font (${nerdfont#"$TARGET"})"
+else
+  fail "target has no JetBrains Mono Nerd Font: panel glyphs would be blank"
+fi
+# M4 boot branding: the GRUB theme lives under /boot, which mkarchiso empties
+# before building the squashfs, so it must be restored by postinstall.
+for f in boot/grub/themes/mahadevanos/theme.txt \
+         boot/grub/themes/mahadevanos/background.png; do
+  [[ -s "$TARGET/$f" ]] && ok "target has $f" || fail "target lacks $f: GRUB falls back to plain menu"
+done
+if grep -qs 'gfxterm' "$TARGET/etc/default/grub"; then
+  ok "target's /etc/default/grub uses gfxterm"
+else
+  fail "target's /etc/default/grub has no gfxterm: the GRUB theme cannot render"
+fi
+if grep -qs 'plymouth.ignore-serial-consoles' "$TARGET/etc/default/grub"; then
+  ok "target tells Plymouth to ignore the serial console"
+else
+  fail "target lacks plymouth.ignore-serial-consoles: the splash would go to ttyS0"
 fi
 if [[ -x "$TARGET/usr/bin/dolphin" ]]; then ok "dolphin is still installed in the target"; else fail "dolphin is missing from the target"; fi
 for hook in usr/share/libalpm/hooks/95-mahadevanos-padboot.hook \

@@ -70,7 +70,7 @@ drift from what the desktop actually does. Do not edit it by hand:
 
 | Shortcut | Action |
 |---|---|
-| `SUPER + SHIFT + L` | Lock the screen (loginctl lock-session) |
+| `SUPER + SHIFT + L` | Lock the screen (hyprlock) |
 | `SUPER + SHIFT + R` | Reload the Hyprland configuration after editing it |
 | `SUPER + SHIFT + Q` | Exit Hyprland (log out; SDDM comes back) |
 | `SUPER + SHIFT + ALT + R` | Reset the desktop configuration to the shipped defaults (the last resort for a broken config; Ctrl+Alt+F2 is always a terminal) |

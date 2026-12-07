@@ -1,16 +1,20 @@
 # GRUB theme for MahaDevan's OS. Readability first: the menu must stay legible on
 # a 1366x768 laptop panel. Installed to /boot/grub/themes/mahadevanos/.
+#
+# Deliberately text-only: the earlier version referenced `select_*.png` and
+# `terminal_box_*.png` sliced pixmaps that were never shipped, and GRUB refuses
+# to load a theme whose pixmap styles cannot be found (it printed
+# "error: file ... not found" and fell back to the plain menu). Colors carry the
+# branding here, so the theme needs no image files beyond the background.
 
 title-text: ""
 desktop-image: "background.png"
 desktop-color: "#080d12"
 terminal-font: "Unifont Regular 16"
-terminal-box: "terminal_box_*.png"
 terminal-left: "12%"
 terminal-top: "12%"
 terminal-width: "76%"
 terminal-height: "70%"
-terminal-border: "0"
 
 # Boot menu
 + boot_menu {
@@ -24,7 +28,6 @@ terminal-border: "0"
     item_height = 34
     item_padding = 6
     item_spacing = 4
-    selected_item_pixmap_style = "select_*.png"
     scrollbar = false
 }
 

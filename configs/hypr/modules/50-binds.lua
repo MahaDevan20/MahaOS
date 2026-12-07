@@ -4,7 +4,10 @@
 local mod      = "SUPER"
 local terminal = "kitty"
 -- The shell's IPC entry point: one target for every panel the keybinds open.
-local shell    = "qs ipc call mahashell "
+-- `qs ipc` resolves the running instance by config path, so the path is not
+-- optional: without it every keybind failed with "Could not find default config
+-- directory or shell.qml" (found by booting the M4 ISO).
+local shell    = "qs -p /usr/share/mahadevanos/quickshell/shell.qml ipc call mahashell "
 
 hl.bind(mod .. " + Q",      hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
@@ -58,8 +61,11 @@ hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("grim -g \"$(slurp)\" - | wl-copy
 hl.bind(mod .. " + PRINT",     hl.dsp.exec_cmd("grim - | wl-copy"))
 hl.bind(mod .. " + ALT + R",   hl.dsp.exec_cmd("sh -c 'mkdir -p ~/Videos; if pgrep -x wf-recorder >/dev/null; then pkill -INT -x wf-recorder; else nohup wf-recorder -f ~/Videos/mahaos-$(date +%Y%m%d-%H%M%S).mp4 >/dev/null 2>&1 & fi'"))
 
--- Lock through logind so hyprlock is started by the session, not by a shell.
-hl.bind(mod .. " + SHIFT + L", hl.dsp.exec_cmd("loginctl lock-session"))
+-- Start hyprlock directly. `loginctl lock-session` was the first attempt and it
+-- did nothing: Hyprland does not listen for logind's Lock signal and no other
+-- client did either, so the bind (and the Lock button) left the screen open
+-- (found by pressing it on the M4 ISO).
+hl.bind(mod .. " + SHIFT + L", hl.dsp.exec_cmd("pidof hyprlock >/dev/null || hyprlock"))
 
 -- Reload after editing the config: a typo must be recoverable without a logout.
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config())

@@ -45,13 +45,22 @@ bluez-utils
 # locate(1) for the command guide's "find things" section
 plocate
 
-# Files, terminal, theming
+# Files, terminal, theming. `konsole` is libkonsolepart, which is what Dolphin's
+# embedded terminal panel (F4, enabled in the shipped dolphinrc) needs;
+# `dolphin-plugins` adds the Git menu the M4 spec asks for. kio-extras supplies
+# the network locations (smb/sftp/webdav) and ark the archive browsing.
 dolphin
 kio-extras
 ark
+konsole
+dolphin-plugins
 ffmpegthumbs
 kdegraphics-thumbnailers
 kitty
+# The Nerd Font is required, not cosmetic: kitty.conf asks for it by name and
+# the panel's status glyphs are drawn from it. Without the package the panel
+# shows tofu boxes and kitty silently falls back (found on the M4 ISO).
+ttf-jetbrains-mono-nerd
 papirus-icon-theme
 breeze-icons
 noto-fonts

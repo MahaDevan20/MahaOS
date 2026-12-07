@@ -44,7 +44,7 @@ PanelWindow {
                 }
                 Item { width: parent.width - 140; height: 1 }
                 BarButton {
-                    icon: "edit-clear-all"
+                    glyph: Theme.glyphBell
                     label: "Clear"
                     onClicked: {
                         var items = win.server.trackedNotifications.values.slice()

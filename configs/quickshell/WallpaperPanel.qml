@@ -24,23 +24,35 @@ PanelWindow {
 
     onVisibleChanged: if (visible) refresh()
 
+    // One line per item, prefixed so an empty current selection cannot confuse
+    // the parse. The first version split on "\n---\n", which on a fresh account
+    // (nothing picked yet, so `cat` prints nothing) matched nothing and made
+    // the picker claim "no wallpapers found" while they were all there.
     function refresh() {
-        find.read(["sh", "-c",
-            "cat \"$HOME/.config/mahadevanos/wallpaper\" 2>/dev/null; echo '---'; " +
-            "ls -1 /usr/share/backgrounds/mahadevanos/*.png /usr/share/backgrounds/mahadevanos/*.jpg 2>/dev/null; " +
-            "ls -1 \"$HOME/Pictures/wallpapers\"/*.png \"$HOME/Pictures/wallpapers\"/*.jpg \"$HOME/Pictures\"/*.png \"$HOME/Pictures\"/*.jpg 2>/dev/null"])
+        scan.read(["sh", "-c",
+            "echo \"CURRENT:$(cat \"$HOME/.config/mahadevanos/wallpaper\" 2>/dev/null)\"; " +
+            "{ ls -1 /usr/share/backgrounds/mahadevanos/*.png /usr/share/backgrounds/mahadevanos/*.jpg; " +
+            "  ls -1 \"$HOME/Pictures/wallpapers\"/*.png \"$HOME/Pictures/wallpapers\"/*.jpg \"$HOME/Pictures\"/*.png \"$HOME/Pictures\"/*.jpg; " +
+            "} 2>/dev/null"])
     }
 
     Cmd {
-        id: find
+        id: scan
         onOutput: (text) => {
-            var parts = text.split("\n---\n")
-            win.current = (parts[0] || "").trim()
+            var cur = ""
             var out = []
-            var rows = (parts[1] || "").split("\n")
-            for (var i = 0; i < rows.length; i++)
-                if (rows[i].trim().length > 0)
-                    out.push(rows[i].trim())
+            var rows = text.split("\n")
+            for (var i = 0; i < rows.length; i++) {
+                var line = rows[i].replace(/\s+$/, "")
+                if (line.length === 0)
+                    continue
+                if (line.indexOf("CURRENT:") === 0) {
+                    cur = line.substring(8).trim()
+                    continue
+                }
+                out.push(line)
+            }
+            win.current = cur
             win.files = out
         }
     }

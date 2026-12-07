@@ -738,11 +738,55 @@ chroot /mnt /bin/bash -c '
     && [ -x /usr/lib/initcpio/post/50-mahadevanos-padboot.sh ] \
     && echo "ok: /boot padding hooks installed" \
     || { echo "FAIL /boot padding hooks missing"; rc=1; }
-  grep -qE "\+ Q\".*exec_cmd" /etc/xdg/hypr/hyprland.lua \
-    && grep -q "local mod" /etc/xdg/hypr/hyprland.lua \
-    && grep -q "SUPER" /etc/xdg/hypr/hyprland.lua \
-    && echo "ok: hyprland.lua binds Super+Q" \
-    || { echo "FAIL hyprland.lua has no Super+Q bind"; rc=1; }
+  # The binds live in modules/50-binds.lua and are written as `mod .. " + Q"`
+  # with `local mod = "SUPER"`; hyprland.lua only loads the modules, so the
+  # check has to read the composed config, as the compositor does.
+  hyprcfg=/tmp/hyprcfg.$$
+  cat /etc/xdg/hypr/hyprland.lua /etc/xdg/hypr/modules/*.lua >"$hyprcfg" 2>/dev/null
+  if grep -qE "\+ Q\".*exec_cmd" "$hyprcfg" \
+     && grep -qE "local mod[[:space:]]*=[[:space:]]*\"SUPER\"" "$hyprcfg"; then
+    echo "ok: the shipped Hyprland config binds Super+Q"
+  else
+    echo "FAIL the shipped Hyprland config has no Super+Q bind"; rc=1
+  fi
+  # M4: the panel, the greeter theme and the glyph font must be in the image.
+  grep -qE "qs -p /usr/share/mahadevanos/quickshell/shell\\.qml" "$hyprcfg" \
+    && echo "ok: autostart launches the packaged MahaShell" \
+    || { echo "FAIL autostart does not launch the packaged MahaShell"; rc=1; }
+  rm -f "$hyprcfg"
+  for f in /usr/share/mahadevanos/quickshell/shell.qml \
+           /usr/share/sddm/themes/mahadevanos/Main.qml; do
+    [ -s "$f" ] && echo "ok: $f installed" \
+      || { echo "FAIL $f missing"; rc=1; }
+  done
+  if find /usr/share/fonts -iname "JetBrainsMonoNerdFont*.ttf" -print -quit 2>/dev/null | grep -q .; then
+    echo "ok: JetBrains Mono Nerd Font installed"
+  else
+    echo "FAIL no JetBrains Mono Nerd Font: panel glyphs would be blank"; rc=1
+  fi
+  # M4: the GRUB theme is packaged under /boot, which mkarchiso empties before
+  # building the squashfs; postinstall must put it back or the installed system
+  # boots with the plain fallback GRUB menu.
+  for f in /boot/grub/themes/mahadevanos/theme.txt \
+           /boot/grub/themes/mahadevanos/background.png; do
+    [ -s "$f" ] && echo "ok: $f installed" \
+      || { echo "FAIL $f missing: GRUB will use the fallback menu"; rc=1; }
+  done
+  # ...and /etc/default/grub must let GRUB use it: with GRUB_TERMINAL_OUTPUT set
+  # to a text console, grub-mkconfig never emits `terminal_output gfxterm` and
+  # the theme is ignored however well it is installed.
+  if grep -qs "gfxterm" /etc/default/grub; then
+    echo "ok: GRUB is configured to draw a graphical menu (gfxterm)"
+  else
+    echo "FAIL /etc/default/grub has no gfxterm: the GRUB theme cannot render"; rc=1
+  fi
+  # The splash is only drawn on the screen if Plymouth is told to ignore the
+  # serial console the installed system also boots with.
+  if grep -qs "plymouth.ignore-serial-consoles" /etc/default/grub; then
+    echo "ok: Plymouth is told to ignore the serial console"
+  else
+    echo "FAIL missing plymouth.ignore-serial-consoles: the splash goes to ttyS0"; rc=1
+  fi
   command -v dolphin >/dev/null && echo "ok: dolphin present in the target" \
     || { echo "FAIL dolphin missing from the target"; rc=1; }
   exit $rc

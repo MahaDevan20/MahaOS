@@ -54,7 +54,13 @@ grep -q 'mahashell' configs/hypr/modules/50-binds.lua \
 grep -q 'ipc call mahashell' configs/hypr/modules/50-binds.lua \
   && ok "the keybinds use qs ipc call mahashell" || bad "the keybinds use a different IPC call"
 
-echo "=== the Hyprland config is split and complete"
+echo "=== the clipboard history is fed"
+grep -q 'wl-paste --type text --watch cliphist store' configs/hypr/modules/60-autostart.lua \
+  && ok "text clipboard changes are stored" || bad "nothing feeds cliphist (the panel would be empty)"
+grep -q 'wl-paste --type image --watch cliphist store' configs/hypr/modules/60-autostart.lua \
+  && ok "image clipboard changes are stored" || bad "images are never stored"
+
+ echo "=== the Hyprland config is split and complete"
 mapfile -t listed < <(sed -n 's/^[[:space:]]*"\([0-9][0-9]-[a-z]*\)",$/\1/p' configs/hypr/hyprland.lua)
 mapfile -t present < <(find configs/hypr/modules -name '*.lua' -printf '%f\n' | sed 's/\.lua$//' | sort)
 if (( ${#listed[@]} == 0 )); then
@@ -96,8 +102,8 @@ echo "=== hyprlock is configured"
 [[ -f configs/hypr/hyprlock.conf ]] && ok "hyprlock.conf exists" || bad "hyprlock.conf is missing"
 grep -q 'input-field' configs/hypr/hyprlock.conf \
   && ok "hyprlock.conf has a password field" || bad "hyprlock.conf has no input-field"
-grep -q 'loginctl lock-session' configs/hypr/modules/50-binds.lua \
-  && ok "the lock bind asks logind" || bad "the lock bind is missing"
+grep -q 'exec_cmd("pidof hyprlock >/dev/null || hyprlock")' configs/hypr/modules/50-binds.lua \
+  && ok "the lock bind starts hyprlock" || bad "the lock bind does not start hyprlock"
 
 echo "=== the SDDM greeter theme"
 for f in Main.qml metadata.desktop theme.conf angle-down.png; do
@@ -120,7 +126,18 @@ done
 grep -q "'quickshell'" packaging/mahadevanos-settings/PKGBUILD \
   && ok "mahadevanos-settings depends on quickshell" || bad "the dependency is missing"
 
-echo "=== Plymouth is enabled on the installed system"
+echo "=== Dolphin is configured the way the spec asks"
+grep -q '^ShowTerminalPanel=true' configs/dolphin/dolphinrc \
+  && ok "Dolphin starts with its terminal panel open" || bad "the terminal panel is not enabled"
+grep -q '^BrowseThroughArchives=true' configs/dolphin/dolphinrc \
+  && ok "Dolphin browses archives" || bad "archive browsing is not enabled"
+for p in konsole dolphin-plugins kio-extras ark; do
+  grep -qx "$p" iso/packages/desktop.txt \
+    && ok "$p is in the ISO (Dolphin terminal/Git/network/archives)" \
+    || bad "$p is missing from the ISO package list"
+done
+
+ echo "=== Plymouth is enabled on the installed system"
 grep -q 'plymouth' installer/postinstall/10-mkinitcpio.sh \
   && ok "the mkinitcpio hook is installed" || bad "the plymouth hook is missing"
 grep -q 'plymouth-set-default-theme mahadevanos' installer/postinstall/10-mkinitcpio.sh \

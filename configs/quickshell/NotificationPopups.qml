@@ -83,6 +83,15 @@ PanelWindow {
                     }
                 }
 
+                // Popups expire on their own. Without this a notification stayed
+                // on screen until it was clicked (the M4 ISO kept showing one long
+                // after it arrived); urgency 2 (critical) stays until dismissed.
+                Timer {
+                    interval: 8000
+                    running: card.modelData.urgency !== 2
+                    onTriggered: card.modelData.tracked = false
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor

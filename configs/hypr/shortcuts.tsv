@@ -45,7 +45,7 @@ Hardware keys	XF86AudioPrev	Previous track
 Hardware keys	XF86MonBrightnessUp	Screen brighter (brightnessctl, needs a backlight)
 Hardware keys	XF86MonBrightnessDown	Screen dimmer (brightnessctl, needs a backlight)
 # Session
-Session	SUPER + SHIFT + L	Lock the screen (loginctl lock-session)
+Session	SUPER + SHIFT + L	Lock the screen (hyprlock)
 Session	SUPER + SHIFT + R	Reload the Hyprland configuration after editing it
 Session	SUPER + SHIFT + Q	Exit Hyprland (log out; SDDM comes back)
 Session	SUPER + SHIFT + ALT + R	Reset the desktop configuration to the shipped defaults (the last resort for a broken config; Ctrl+Alt+F2 is always a terminal)

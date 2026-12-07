@@ -17,7 +17,11 @@ GRUB_DISABLE_SUBMENU=y
 GRUB_DISTRIBUTOR="MahaDevan OS"
 # `splash` hands the console over to Plymouth (the branded boot splash); it is
 # inert when the plymouth hook is not in the initramfs.
-GRUB_CMDLINE_LINUX_DEFAULT="quiet splash nowatchdog zswap.enabled=0"
+# `plymouth.ignore-serial-consoles` is required because the installed system also
+# boots with console=ttyS0: without it Plymouth picks the last console= (the
+# serial port), draws the splash there as text and leaves the screen showing the
+# plain systemd log instead of the branded splash.
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash plymouth.ignore-serial-consoles nowatchdog zswap.enabled=0"
 GRUB_CMDLINE_LINUX=""
 
 # `linux` is the default entry, `linux-lts` stays as the recovery fallback.
@@ -43,6 +47,16 @@ GRUB_DISABLE_RECOVERY=false
 # --kernel linux|linux-lts, tests/install/verify-installed.sh). On hardware with
 # no serial port the `serial` command fails harmlessly and the normal console is
 # used; nothing else depends on it.
+# Output goes to gfxterm (the graphical menu the theme is drawn in) *and* to
+# serial. With `console` here GRUB stayed in VGA text mode, so GRUB_THEME below
+# was never used and the machine booted with the plain fallback menu. gfxterm
+# falls back to the native console on its own when no video mode is available.
 GRUB_TERMINAL_INPUT="console serial"
-GRUB_TERMINAL_OUTPUT="console serial"
+GRUB_TERMINAL_OUTPUT="gfxterm serial"
+# Auto keeps the firmware's preferred mode, so the menu is not stretched on a
+# 1366x768 panel; the theme is written to stay readable at any size.
+GRUB_GFXMODE="auto"
+# gfxterm needs a font; grub-mkconfig picks unicode.pf2 from /boot/grub/fonts or
+# /usr/share/grub when GRUB_FONT is unset.
+GRUB_GFXPAYLOAD_LINUX="keep"
 GRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1"

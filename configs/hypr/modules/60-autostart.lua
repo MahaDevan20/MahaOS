@@ -8,6 +8,11 @@ hl.on("hyprland.start", function()
     -- wallpaper picker. It is the only thing that draws a panel; NetworkManager
     -- and BlueZ are driven from its Quick Settings instead of tray applets.
     hl.exec_cmd("qs -p /usr/share/mahadevanos/quickshell/shell.qml")
+    -- Clipboard history: cliphist only stores what something feeds it, and the
+    -- clipboard panel reads that store. Without these two watchers the panel
+    -- opens empty however often you copy (found by booting the M4 ISO).
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
     -- The wallpaper the user last picked, or the shipped default.
     hl.exec_cmd("sh -c 'bg=$(cat \"$HOME/.config/mahadevanos/wallpaper\" 2>/dev/null); [ -f \"$bg\" ] || bg=/usr/share/backgrounds/mahadevanos/wallpaper.png; swaybg -i \"$bg\" -m fill'")
 end)

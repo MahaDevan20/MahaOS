@@ -33,7 +33,8 @@ PanelWindow {
         spacing: 6
 
         BarButton {
-            icon: "start-here"
+            glyph: Theme.glyphLogo
+            glyphColor: Theme.accent
             label: "MahaOS"
             active: bar.shell.launcherOpen
             onClicked: bar.shell.toggle("launcher")

@@ -12,7 +12,11 @@ import Quickshell.Services.Notifications
 //
 //   qs -p /usr/share/mahadevanos/quickshell/shell.qml ipc call mahashell launcher
 Scope {
-    id: shell
+    // Not `shell`: Bar and every popup declare `property var shell`, and an id
+    // with the same name is shadowed inside those delegates — `shell: shell`
+    // then assigns the property to itself, which is how the bar ended up with
+    // `undefined` and every panel click went nowhere (found by booting M4).
+    id: root
 
     property bool launcherOpen: false
     property bool settingsOpen: false
@@ -61,28 +65,28 @@ Scope {
         model: Quickshell.screens
         delegate: Bar {
             required property var modelData
-            shell: shell
+            shell: root
             screen: modelData
         }
     }
 
-    Launcher        { shell: shell }
-    QuickSettings   { shell: shell }
-    ClipboardPanel  { shell: shell }
-    WallpaperPanel  { shell: shell }
-    NotificationPopups { shell: shell; server: notificationServer }
-    NotificationCenter { shell: shell; server: notificationServer }
+    Launcher        { shell: root }
+    QuickSettings   { shell: root }
+    ClipboardPanel  { shell: root }
+    WallpaperPanel  { shell: root }
+    NotificationPopups { shell: root; server: notificationServer }
+    NotificationCenter { shell: root; server: notificationServer }
 
     // No return-type annotations: `function f(): void` is rejected by the Qt 6.12
     // QML tooling this repository lints with, and IpcHandler only needs a callable.
     IpcHandler {
         target: "mahashell"
 
-        function launcher()  { shell.toggle("launcher") }
-        function settings()  { shell.toggle("settings") }
-        function clipboard() { shell.toggle("clipboard") }
-        function wallpaper() { shell.toggle("wallpaper") }
-        function center()    { shell.toggle("center") }
-        function close()     { shell.closeAll() }
+        function launcher()  { root.toggle("launcher") }
+        function settings()  { root.toggle("settings") }
+        function clipboard() { root.toggle("clipboard") }
+        function wallpaper() { root.toggle("wallpaper") }
+        function center()    { root.toggle("center") }
+        function close()     { root.closeAll() }
     }
 }

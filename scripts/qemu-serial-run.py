@@ -205,7 +205,10 @@ send(f"{env_prefix}{runner} /tmp/remote-payload.sh; echo PAYLOAD-EXIT:$?\n")
 deadline = time.time() + RUN_TIMEOUT
 while time.time() < deadline:
     pump()
-    if b"PAYLOAD-EXIT:" in seen:
+    # The echoed command line itself contains `PAYLOAD-EXIT:$?`, so the marker
+    # only counts once a real exit status follows it; otherwise a guest whose
+    # tty still echoes input ends the run before the payload has printed.
+    if re.search(rb"PAYLOAD-EXIT:\d", seen):
         break
 else:
     print("payload did not finish in time", file=sys.stderr)

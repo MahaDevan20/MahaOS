@@ -4,12 +4,21 @@ ViewMode=Detail
 ShowFullPath=false
 ShowSpaceInfo=true
 BrowseThroughArchives=true
+# External terminal (the embedded panel below is KonsolePart from `konsole`).
+Terminal=Konsole
 
 [Details]
 PreviewSize=64
 
 [MainWindow]
 MenuBar=Disabled
+# Preview pane off (less clutter), terminal panel on (F4) — the M4 Dolphin spec.
+PreviewShown=true
+ShowTerminalPanel=true
 
 [InformationPanel]
 Show=false
+
+[PreviewSettings]
+EnableRemoteFolderThumbnail=true
+UseEmbeddedThumbnails=true

@@ -1,9 +1,12 @@
 # Desktop (M4): MahaShell, Hyprland modules, greeter and boot splash
 
-Status: `IMPLEMENTED (untested)` — offline checks pass
-(`tests/desktop/check-shell.sh`), the package builds, and the live/installed
-verification is recorded under `tests/evidence/` once the ISO carrying it has
-been booted. The beginner-facing version ships as
+Status: the shell itself is `TESTED` on the live 2026-12-07 ISO — every panel
+surface was exercised in a QEMU guest and the screenshots and serial logs are in
+`tests/evidence/2026-12-07/m4/`; the offline checks (`tests/desktop/check-shell.sh`,
+62 checks) also pass. Not yet photographed: the installed system's GRUB theme and
+Plymouth splash (their fixes are `IMPLEMENTED (untested)` until a rebuilt ISO is
+booted — see known-issues 67 and 68), and the tray menus, which need a
+StatusNotifierItem to exist at all. The beginner-facing version ships as
 `/usr/share/doc/mahadevanos/desktop.md` (`mhelp desktop`).
 
 ## What starts, and from where
@@ -47,10 +50,16 @@ not resize the tiled windows behind them.
 state or is removed. Wi-Fi and Bluetooth read and write `Quickshell.Networking`
 (NetworkManager) and `Quickshell.Bluetooth` (BlueZ); volume reads and writes the
 default PipeWire sink; battery comes from UPower; the session buttons run
-`loginctl`/`systemctl`; screenshots and recordings are `grim`/`slurp` and
-`wf-recorder`; the clipboard is `cliphist`. The brightness slider is the only
-polled value (`brightnessctl`), because PipeWire-style signals do not exist for
-backlights; it hides its percentage when the machine has no backlight.
+`hyprlock`, `hyprctl dispatch exit` and `systemctl`; screenshots and recordings
+are `grim`/`slurp` and `wf-recorder`; the clipboard is `cliphist`, fed by the
+`wl-paste --watch` pair that `60-autostart.lua` starts. The brightness slider is
+the only polled value (`brightnessctl`), because PipeWire-style signals do not
+exist for backlights; it hides its percentage when the machine has no backlight.
+
+Icons in the panel are drawn as Nerd Font glyphs from `Theme.js`, not from an
+icon theme: on the first boot of the M4 ISO `Quickshell.iconPath(name, true)`
+returned an empty string for every themed name, so the status cluster was blank.
+The glyphs only need the `ttf-jetbrains-mono-nerd` package the ISO ships.
 
 ## Safe fallback
 

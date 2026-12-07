@@ -4,6 +4,69 @@ All notable changes to MahaDevan's OS. Format loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed (2026-12-07): what booting the first M4 ISO found
+Everything below was invisible to the offline checks and only showed up with the
+shell running in a QEMU guest (`tests/desktop/qemu-shell.py`,
+evidence in `tests/evidence/2026-12-07/m4/`).
+- **The bar had no shell.** `shell.qml` gave the root `Scope` the id `shell`, and
+  `Bar`/the popups declare `property var shell`; inside those delegates the id was
+  shadowed, so `shell: shell` assigned the property to itself. `Bar.qml` logged
+  `TypeError: Cannot read property 'launcherOpen' of undefined` and every panel
+  click did nothing. The root id is now `root`.
+- **Every keybind that opens a panel failed.** `qs ipc call mahashell …` needs the
+  config path: without it the CLI answers "Could not find default config
+  directory or shell.qml in any valid config path". `50-binds.lua` now calls
+  `qs -p /usr/share/mahadevanos/quickshell/shell.qml ipc call mahashell …`.
+- **The panel's right-hand cluster was blank.** `Quickshell.iconPath(name, true)`
+  returned an empty string for every name (`system-shutdown`, `start-here`,
+  `audio-volume-high`, …): Qt resolved no icon theme at all in the session, and
+  neither Adwaita nor Papirus was consulted. The controls the shell owns now draw
+  Nerd Font glyphs (`Theme.js`), and `ttf-jetbrains-mono-nerd` is in
+  `iso/packages/desktop.txt` — kitty.conf had been naming that font all along
+  without it ever being installed.
+- **`BarClock` broke its own layout:** a `MouseArea` with `anchors.fill` was a
+  child of a `Row` ("Row will not function"). The clock's root is now an `Item`
+  with the click target beside the `Row`.
+- **The wallpaper picker claimed there were no wallpapers.** It parsed
+  `cat …; echo ---; ls …` by splitting on `"\n---\n"`; on a fresh account nothing
+  has been picked yet, `cat` prints nothing, the output starts at `---` and the
+  split matched nothing. It now emits `CURRENT:` and reads line by line.
+- **Notification popups never went away.** They now expire after 8 s (urgency 2
+  stays until dismissed).
+- **Lock did not lock.** `loginctl lock-session` has no listener here, so
+  SUPER + SHIFT + L and the Lock button left the screen open. Both start
+  `hyprlock` directly (verified: the greeter locks and unlocks with the real
+  password).
+- **The clipboard history was never filled.** Nothing ran
+  `wl-paste --watch cliphist store`, so the panel could only ever be empty;
+  `60-autostart.lua` now starts the text and image watchers.
+- **`mahadevanos-reset-hyprland` moved the user's own files aside.** It replaced
+  the whole directory; it now moves only the files the package ships and leaves
+  everything else (`modules/99-mine.lua`, own scripts) in place and loading.
+- **The installed system had no panel.** `99-cleanup.sh` ended with
+  `rm -rf /usr/share/mahadevanos`, which was installer-only when it was written.
+  That directory now also holds the packaged MahaShell (`quickshell/`), so every
+  Calamares install deleted the shell the session autostarts — the live ISO had
+  a panel and the installed disk would not. Caught by the install rehearsal,
+  which now requires `quickshell/shell.qml` in the target; cleanup removes only
+  the installer-only `calamares/` and `postinstall/` trees.
+- **The installed GRUB menu used the plain fallback.** The theme is packaged in
+  `/boot/grub/themes/mahadevanos`, and mkarchiso empties `/boot` before building
+  the squashfs, so it never reached the installed system although `GRUB_THEME`
+  pointed at it; `customize_airootfs.sh` now keeps a copy outside `/boot` and
+  `postinstall/10-mkinitcpio.sh` restores it before `grub-mkconfig`. Separately,
+  `GRUB_TERMINAL_OUTPUT=console serial` kept GRUB in text mode, where a theme can
+  never render — it is `gfxterm serial` now. The theme also referenced sliced
+  pixmaps (`select_*.png`, `terminal_box_*.png`) that were never shipped and made
+  GRUB reject it, so it is text-only (colors and background).
+- **The boot splash was drawn on the serial console.** With `console=ttyS0` on the
+  kernel command line Plymouth binds to it and renders the theme as text, leaving
+  the screen with the plain systemd log. `plymouth.ignore-serial-consoles` is now
+  part of the command line (`configs/grub/grub-defaults` and Calamares' `grubcfg`
+  kernel params).
+- **Dolphin was missing the terminal panel and the Git plugin:** `ShowTerminalPanel`
+  plus `konsole` (libkonsolepart) and `dolphin-plugins` in the ISO package list.
+
 ### Added (2026-12-06): MahaShell desktop and branding (M4)
 - **MahaShell** — a Quickshell 0.3.2 shell (`configs/quickshell/`, 11 QML files)
   shipped by `mahadevanos-settings` to `/usr/share/mahadevanos/quickshell/` and

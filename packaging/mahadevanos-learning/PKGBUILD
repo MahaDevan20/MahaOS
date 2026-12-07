@@ -12,7 +12,7 @@
 # compositor configuration.
 pkgname=mahadevanos-learning
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Offline help for MahaDevan's OS: command guide, shortcuts, network, desktop, mhelp"
 arch=('any')
 url="https://github.com/mahadevan"

@@ -3,7 +3,7 @@
 # ~/.config always wins, and /etc/skel gets a copy for newly created accounts.
 pkgname=mahadevanos-settings
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Hyprland, MahaShell (Quickshell), Kitty, Dolphin, snapper and snapshot-retention defaults for MahaDevan's OS"
 arch=('any')
 url="https://github.com/mahadevan"

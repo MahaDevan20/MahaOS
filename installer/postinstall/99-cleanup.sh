@@ -49,7 +49,12 @@ for pkg in calamares-config calamares ckbcomp; do
 done
 # /usr/lib/mahadevanos/kernel holds the live copy of the kernel images, which
 # 10-mkinitcpio.sh has already restored into /boot by now.
-rm -rf /usr/share/mahadevanos /usr/lib/mahadevanos
+rm -rf /usr/lib/mahadevanos
+# /usr/share/mahadevanos is NOT installer-only: mahadevanos-settings installs
+# the MahaShell QML there (quickshell/), which 60-autostart.lua launches and
+# every panel keybind calls. Removing the whole tree left the installed system
+# without a panel, so only the installer-only subdirectories go.
+rm -rf /usr/share/mahadevanos/calamares /usr/share/mahadevanos/postinstall
 
 # 6. Sanity guard: every live-only item must be gone, or the install fails.
 failed=0
@@ -101,6 +106,8 @@ check_absent /etc/sddm.conf.d/10-live-autologin.conf
 check_absent /usr/bin/calamares
 check_absent /usr/local/bin/mahadevanos-installer
 check_absent /etc/calamares
+check_absent /usr/share/mahadevanos/calamares
+check_absent /usr/share/mahadevanos/postinstall
 check_absent /usr/share/applications/install-mahadevanos.desktop
 if compgen -G '/etc/xdg/autostart/*calamares*' >/dev/null; then
   echo "ERROR: a Calamares autostart entry still exists after cleanup" >&2
@@ -119,6 +126,12 @@ fi
 # The installed system keeps the normal (non-live) Hyprland Lua config.
 if [[ ! -f /etc/xdg/hypr/hyprland.lua ]]; then
   echo "ERROR: /etc/xdg/hypr/hyprland.lua is missing from the installed system" >&2
+  failed=1
+fi
+
+# ...and the packaged shell it autostarts, or the installed desktop has no panel.
+if [[ ! -s /usr/share/mahadevanos/quickshell/shell.qml ]]; then
+  echo "ERROR: the packaged MahaShell is missing from the installed system" >&2
   failed=1
 fi
 

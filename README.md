@@ -23,7 +23,7 @@ Honest labels only: `TESTED`, `IMPLEMENTED (untested)`, `EXPERIMENTAL`, `PLANNED
 | M1 | Bootable minimal live ISO | `TESTED` — `out/mahadevanos-2026.11.21-x86_64.iso` boots under UEFI QEMU (OVMF, 4 GiB) to SDDM → Hyprland as `liveuser`, and the **safe graphics** entry boots too; evidence in `tests/evidence/2026-11-21/` |
 | M2 | Calamares offline installer + minimal desktop | `TESTED` for live autostart, the offline install pipeline (one 1024 MiB ESP + one Btrfs root, `@`/`@home`/`@log`/`@cache`/`@snapshots`, pre-unpackfs root-mount guard) and the installed-system boot (`scripts/test-boot.sh --disk`, `scripts/test-install-auto.sh`); the hand-clicked Calamares GUI walkthrough is still `IMPLEMENTED (untested)` |
 | M3 | Btrfs snapshots and recovery | `IMPLEMENTED (untested)` |
-| M4 | Desktop experience and branding | `TESTED` for the shipped Lua config, `Super + Q`, the offline help files (`mhelp`), the generated shortcut sheet and the practice folder; deeper theming is still `PLANNED` |
+| M4 | Desktop experience and branding | `TESTED` on the live 2026-12-07 ISO for the panel (bar, launcher, notifications, quick settings, clipboard, wallpaper picker, screenshot/recording, lock/unlock, crash recovery — evidence in `tests/evidence/2026-12-07/m4/`), the SDDM greeter and the installed panel; `IMPLEMENTED (untested)` for the installed GRUB theme and Plymouth splash (`plymouth.ignore-serial-consoles` and the theme restore still need a rebuilt ISO) |
 | M4a | Learning material for new users | `TESTED` — three offline guides, `mhelp`, the terminal hint, `/etc/skel/practice` and the cheat-sheet launcher, all shipped by `mahadevanos-learning` |
 | M5 | Hardware detection, profiles, optional LUKS | `EXPERIMENTAL` (`profiles/`, `installer/postinstall/60-hardware-detect.sh`) |
 
@@ -35,12 +35,12 @@ against the Calamares 3.4.2 schema, and fails on any key Calamares would ignore;
 `linux-lts` and requires the login prompt on both. See
 `tests/install/README.md` and `documentation/known-issues.md`.
 
-An ISO is built at `out/mahadevanos-2026.11.21-x86_64.iso` (2.6 GiB, 718 packages, pinned 2026/11/01).
-The claim that it boots is backed by `tests/evidence/2026-11-21/` (serial logs, probe output,
-framebuffer screenshots for the default and safe-graphics entries). The install pipeline and
-the boot of the installed disk are backed by `tests/evidence/2026-11-21/install-rehearsal.*`
-and `installed-boot.*`; that harness mirrors the Calamares modules rather than clicking through
-the GUI, so the hand-clicked Calamares walkthrough itself is still untested.
+An ISO is built at `out/mahadevanos-2026.12.07-x86_64.iso` (2.8 GiB, 741 packages, pinned 2026/12/07).
+The claim that it boots is backed by `tests/evidence/2026-12-07/` (serial logs, screenshots of the
+GRUB menu, the boot and the SDDM greeter in `installed-boot/`). The install pipeline and
+the boot of the installed disk are backed by `tests/evidence/2026-12-07/install-rehearsal.*`
+and `installed-boot-*.{log,txt}`; that harness mirrors the Calamares modules rather than clicking
+through the GUI, so the hand-clicked Calamares walkthrough itself is still untested.
 
 ---
 

@@ -7,10 +7,14 @@
 # starts on its built-in defaults, and Ctrl+Alt+F2 is a plain TTY. This script
 # is the repair step from there:
 #
-#   * the user's ~/.config/hypr is moved aside (nothing is deleted),
-#   * hyprland.lua, the modules, hyprlock.conf and the shell settings from
-#     /etc/xdg are copied back,
+#   * every file the package ships is moved aside as <name>.broken-<stamp>
+#     (nothing is deleted),
+#   * hyprland.lua, the modules and hyprlock.conf from /etc/xdg are copied back,
 #   * a running session is reloaded.
+#
+# Files the user added themselves (an extra module, a script, their own colour
+# file) are not touched: moving the whole directory aside, which is what the
+# first version did, silently stopped a user's own module from loading.
 #
 # It is idempotent: running it on a healthy system only re-copies identical
 # files.
@@ -26,12 +30,15 @@ if [[ ! -d "$SHIPPED" ]]; then
   exit 1
 fi
 
-echo "==> backing up $HYPR to $HYPR.broken-$stamp"
 mkdir -p "$HYPR"
-for item in "$HYPR"/*; do
-  [[ -e "$item" ]] || continue
-  mv "$item" "$item.broken-$stamp"
-done
+echo "==> moving the files this script replaces aside (suffix .broken-$stamp)"
+while IFS= read -r -d '' src; do
+  rel="${src#"$SHIPPED"/}"
+  dst="$HYPR/$rel"
+  [[ -e "$dst" ]] || continue
+  mkdir -p "$(dirname "$dst")"
+  mv "$dst" "$dst.broken-$stamp"
+done < <(find "$SHIPPED" -type f -print0)
 
 echo "==> restoring the shipped configuration"
 cp -a "$SHIPPED/." "$HYPR/"

@@ -10,6 +10,9 @@ import "Theme.js" as Theme
 // Right-hand status cluster. Every value comes from a live service
 // (NetworkManager through Quickshell.Networking, PipeWire, UPower, BlueZ) and
 // clicking it opens Quick Settings, which is where the controls live.
+//
+// The glyphs come from the shipped Nerd Font, not from an icon theme: themed
+// names resolved to nothing on the live ISO (see Theme.js).
 Row {
     id: status
 
@@ -21,55 +24,49 @@ Row {
     property var sink: Pipewire.defaultAudioSink
     property var battery: UPower.displayDevice
     property bool haveBattery: battery && battery.isLaptopBattery && battery.isPresent
+    property int batteryPercent: haveBattery
+        ? Math.round(battery.percentage > 1 ? battery.percentage : battery.percentage * 100)
+        : 0
 
     spacing: 2
 
     BarButton {
-        icon: status.wifiConnected ? "network-wireless"
-            : (status.wifiOn ? "network-wireless-offline" : "network-wireless-disabled")
+        glyph: status.wifiConnected ? Theme.glyphWifi : (status.wifiOn ? Theme.glyphWifi : Theme.glyphWifiOff)
+        glyphColor: status.wifiConnected ? Theme.accent : Theme.dim
         tooltip: "Network"
         onClicked: status.shell.toggle("settings")
     }
 
     BarButton {
-        icon: status.btOn ? "bluetooth-active" : "bluetooth-disabled"
+        glyph: Theme.glyphBt
+        glyphColor: status.btOn ? Theme.accent : Theme.dim
         visible: Bluetooth.defaultAdapter !== null
+        tooltip: "Bluetooth"
         onClicked: status.shell.toggle("settings")
     }
 
     BarButton {
-        icon: (status.sink && status.sink.audio && status.sink.audio.muted) ? "audio-volume-muted"
-            : (status.sink && status.sink.audio && status.sink.audio.volume > 0.5 ? "audio-volume-high"
-            : "audio-volume-medium")
+        glyph: (status.sink && status.sink.audio && status.sink.audio.muted)
+            ? Theme.glyphMuted : Theme.glyphVolume
+        glyphColor: (status.sink && status.sink.audio && !status.sink.audio.muted)
+            ? Theme.fg : Theme.dim
+        tooltip: "Volume"
         onClicked: status.shell.toggle("settings")
     }
 
-    Row {
+    BarButton {
         visible: status.haveBattery
-        spacing: 4
-        anchors.verticalCenter: parent.verticalCenter
-
-        IconImage {
-            anchors.verticalCenter: parent.verticalCenter
-            implicitSize: 16
-            source: {
-                var p = status.haveBattery ? status.battery.percentage : 100
-                return Quickshell.iconPath(p > 80 ? "battery-full" : (p > 20 ? "battery-good" : "battery-caution"), true)
-            }
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: status.haveBattery
-            text: status.haveBattery ? Math.round(status.battery.percentage > 1 ? status.battery.percentage : status.battery.percentage * 100) + "%" : ""
-            color: Theme.fg
-            font.family: Theme.monoFont
-            font.pixelSize: 11
-        }
+        glyph: status.batteryPercent > 25 ? Theme.glyphBattery : Theme.glyphBatteryL
+        glyphColor: status.batteryPercent > 20 ? Theme.fg : Theme.danger
+        label: status.haveBattery ? status.batteryPercent + "%" : ""
+        tooltip: "Battery"
+        onClicked: status.shell.toggle("settings")
     }
 
     BarButton {
-        icon: "system-shutdown"
+        glyph: Theme.glyphPower
+        glyphColor: Theme.dim
+        tooltip: "Power"
         onClicked: status.shell.toggle("settings")
     }
 }
