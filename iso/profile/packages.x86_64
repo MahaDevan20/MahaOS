@@ -44,6 +44,11 @@ slurp
 wl-clipboard
 swaybg
 xdg-utils
+quickshell
+cliphist
+hyprlock
+wf-recorder
+libnotify
 sddm
 pipewire
 pipewire-pulse
@@ -58,9 +63,12 @@ plocate
 dolphin
 kio-extras
 ark
+konsole
+dolphin-plugins
 ffmpegthumbs
 kdegraphics-thumbnailers
 kitty
+ttf-jetbrains-mono-nerd
 papirus-icon-theme
 breeze-icons
 noto-fonts
@@ -68,6 +76,7 @@ noto-fonts-emoji
 ttf-dejavu
 ttf-liberation
 cantarell-fonts
+plymouth
 snapper
 snap-pac
 grub-btrfs
