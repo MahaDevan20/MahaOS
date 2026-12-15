@@ -5,7 +5,7 @@ set -euo pipefail
 
 export LC_ALL=C
 
-echo ":: [mahadevanos] removing live-only artefacts"
+echo ":: [mahaos] removing live-only artefacts"
 
 # 1. Live user and its passwordless sudo rule.
 if id liveuser >/dev/null 2>&1; then
@@ -22,17 +22,17 @@ rm -f /etc/sddm.conf.d/10-live-autologin.conf
 #    auto-starts the installer and the installer launcher itself.
 rm -rf /root/.cache/hyprland /home/*/.cache/hyprland 2>/dev/null || true
 rm -f /etc/xdg/autostart/*calamares*.desktop
-rm -f /etc/xdg/autostart/mahadevanos-install-prompt.desktop
-rm -f /usr/share/applications/install-mahadevanos.desktop
-rm -f /usr/local/bin/mahadevanos-installer
+rm -f /etc/xdg/autostart/mahaos-install-prompt.desktop
+rm -f /usr/share/applications/install-mahaos.desktop
+rm -f /usr/local/bin/mahaos-installer
 rm -rf /home/liveuser
 
 # 3b. The live-only systemd unit that gives liveuser its groups, its enablement
 #     symlink, and the live-session marker it keys on. All three are copied into
 #     the target by unpackfs and otherwise run (and fail) on first boot.
-rm -f /etc/systemd/system/mahadevanos-liveuser.service
-rm -f /etc/systemd/system/multi-user.target.wants/mahadevanos-liveuser.service
-rm -f /etc/mahadevanos-live
+rm -f /etc/systemd/system/mahaos-liveuser.service
+rm -f /etc/systemd/system/multi-user.target.wants/mahaos-liveuser.service
+rm -f /etc/mahaos-live
 
 # 4. archiso leftovers.
 rm -rf /etc/calamares
@@ -47,14 +47,14 @@ for pkg in calamares-config calamares ckbcomp; do
     pacman -Rs --noconfirm "$pkg" 2>/dev/null || pacman -Rdd --noconfirm "$pkg" 2>/dev/null || true
   fi
 done
-# /usr/lib/mahadevanos/kernel holds the live copy of the kernel images, which
+# /usr/lib/mahaos/kernel holds the live copy of the kernel images, which
 # 10-mkinitcpio.sh has already restored into /boot by now.
-rm -rf /usr/lib/mahadevanos
-# /usr/share/mahadevanos is NOT installer-only: mahadevanos-settings installs
+rm -rf /usr/lib/mahaos
+# /usr/share/mahaos is NOT installer-only: mahaos-settings installs
 # the MahaShell QML there (quickshell/), which 60-autostart.lua launches and
 # every panel keybind calls. Removing the whole tree left the installed system
 # without a panel, so only the installer-only subdirectories go.
-rm -rf /usr/share/mahadevanos/calamares /usr/share/mahadevanos/postinstall
+rm -rf /usr/share/mahaos/calamares /usr/share/mahaos/postinstall
 
 # 6. Sanity guard: every live-only item must be gone, or the install fails.
 failed=0
@@ -66,7 +66,7 @@ check_absent() {
   fi
 }
 
-echo ":: [mahadevanos] verifying the target has no live-only artefacts"
+echo ":: [mahaos] verifying the target has no live-only artefacts"
 
 # Live user: no passwd entry, no home directory.
 if grep -q '^liveuser:' /etc/passwd 2>/dev/null; then
@@ -75,15 +75,15 @@ if grep -q '^liveuser:' /etc/passwd 2>/dev/null; then
 fi
 check_absent /home/liveuser
 check_absent /etc/sudoers.d/10-liveuser
-check_absent /etc/systemd/system/mahadevanos-liveuser.service
-check_absent /etc/systemd/system/multi-user.target.wants/mahadevanos-liveuser.service
-check_absent /etc/mahadevanos-live
-# Only the LIVE unit is forbidden here: mahadevanos-settings ships the permanent
-# mahadevanos-snapshot-guard.service/.timer, which must survive the cleanup.
-if systemctl --root=/ list-unit-files 'mahadevanos-liveuser*' 2>/dev/null |
-   grep -q 'mahadevanos-liveuser'; then
-  echo "ERROR: the MahaDevan's OS live unit is still installed" >&2
-  systemctl --root=/ list-unit-files 'mahadevanos-liveuser*' >&2 || true
+check_absent /etc/systemd/system/mahaos-liveuser.service
+check_absent /etc/systemd/system/multi-user.target.wants/mahaos-liveuser.service
+check_absent /etc/mahaos-live
+# Only the LIVE unit is forbidden here: mahaos-settings ships the permanent
+# mahaos-snapshot-guard.service/.timer, which must survive the cleanup.
+if systemctl --root=/ list-unit-files 'mahaos-liveuser*' 2>/dev/null |
+   grep -q 'mahaos-liveuser'; then
+  echo "ERROR: the MahaOS live unit is still installed" >&2
+  systemctl --root=/ list-unit-files 'mahaos-liveuser*' >&2 || true
   failed=1
 fi
 
@@ -104,11 +104,11 @@ check_absent /etc/sddm.conf.d/10-live-autologin.conf
 
 # No installer: no binary, no launcher, no desktop entry, no Calamares config.
 check_absent /usr/bin/calamares
-check_absent /usr/local/bin/mahadevanos-installer
+check_absent /usr/local/bin/mahaos-installer
 check_absent /etc/calamares
-check_absent /usr/share/mahadevanos/calamares
-check_absent /usr/share/mahadevanos/postinstall
-check_absent /usr/share/applications/install-mahadevanos.desktop
+check_absent /usr/share/mahaos/calamares
+check_absent /usr/share/mahaos/postinstall
+check_absent /usr/share/applications/install-mahaos.desktop
 if compgen -G '/etc/xdg/autostart/*calamares*' >/dev/null; then
   echo "ERROR: a Calamares autostart entry still exists after cleanup" >&2
   failed=1
@@ -117,9 +117,9 @@ fi
 # No live Hyprland config: neither the liveuser copy nor anything that starts
 # the installer from /etc/skel or /etc/xdg.
 check_absent /home/liveuser/.config/hypr/hyprland.lua
-if grep -rqsE 'mahadevanos-installer|calamares' /etc/skel /etc/xdg/hypr 2>/dev/null; then
+if grep -rqsE 'mahaos-installer|calamares' /etc/skel /etc/xdg/hypr 2>/dev/null; then
   echo "ERROR: a Hyprland/skel config still references the installer" >&2
-  grep -rlnE 'mahadevanos-installer|calamares' /etc/skel /etc/xdg/hypr 2>/dev/null >&2 || true
+  grep -rlnE 'mahaos-installer|calamares' /etc/skel /etc/xdg/hypr 2>/dev/null >&2 || true
   failed=1
 fi
 
@@ -130,7 +130,7 @@ if [[ ! -f /etc/xdg/hypr/hyprland.lua ]]; then
 fi
 
 # ...and the packaged shell it autostarts, or the installed desktop has no panel.
-if [[ ! -s /usr/share/mahadevanos/quickshell/shell.qml ]]; then
+if [[ ! -s /usr/share/mahaos/quickshell/shell.qml ]]; then
   echo "ERROR: the packaged MahaShell is missing from the installed system" >&2
   failed=1
 fi
@@ -147,11 +147,11 @@ fi
 if [[ -f /etc/snap-pac.ini ]]; then
   sed -i 's/^snapshot = False$/snapshot = True/' /etc/snap-pac.ini
   if grep -qx 'snapshot = True' /etc/snap-pac.ini; then
-    echo ":: [mahadevanos] snap-pac enabled for the installed system"
+    echo ":: [mahaos] snap-pac enabled for the installed system"
   else
     echo "ERROR: snap-pac is still disabled in /etc/snap-pac.ini" >&2
     exit 1
   fi
 fi
 
-echo ":: [mahadevanos] cleanup complete, no live-only artefacts remain"
+echo ":: [mahaos] cleanup complete, no live-only artefacts remain"

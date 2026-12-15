@@ -1,7 +1,7 @@
 # Keybindings
 
 The user-facing list is **generated** and shipped inside the image at
-`/usr/share/doc/mahadevanos/shortcuts.md` (open it with `mhelp keys`, or from the
+`/usr/share/doc/mahaos/shortcuts.md` (open it with `mhelp keys`, or from the
 "Shortcuts" entry in the launcher). It is not maintained here: a hand-written copy
 in this repository would drift from the compositor configuration, which is exactly
 what happened before 2026-11-23 (`documentation/known-issues.md` #27).

@@ -25,7 +25,7 @@ configuration from `/etc/calamares/modules/`:
    on `/dev/vda` — a qcow2 file, no host device is attached to the VM.
 3. Btrfs subvolumes, mount points and options parsed from `mount.conf`, plus the
    fstab Calamares' fstab module would write.
-4. The preflight guard (`/usr/share/mahadevanos/calamares/check-root-mount.sh`)
+4. The preflight guard (`/usr/share/mahaos/calamares/check-root-mount.sh`)
    is tested both ways: it must reject a tmpfs directory and accept the real
    mounted target root.
 5. `unsquashfs /run/archiso/bootmnt/arch/x86_64/airootfs.sfs` onto the target.

@@ -25,7 +25,7 @@
         stroke="url(#line)" stroke-width="4"/>
 
   <text x="220" y="1180" font-family="DejaVu Sans, sans-serif" font-size="86"
-        font-weight="bold" fill="#e6edf3" letter-spacing="2">MahaDevan's OS</text>
+        font-weight="bold" fill="#e6edf3" letter-spacing="2">MahaOS</text>
   <text x="224" y="1246" font-family="DejaVu Sans, sans-serif" font-size="34"
         fill="#6b7d8f" letter-spacing="6">ARCH LINUX · HYPRLAND · BTRFS</text>
 </svg>

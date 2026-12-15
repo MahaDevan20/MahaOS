@@ -1,6 +1,6 @@
 # The desktop
 
-MahaDevan's OS starts Hyprland (the window manager) and **MahaShell**, the panel
+MahaOS starts Hyprland (the window manager) and **MahaShell**, the panel
 at the top of the screen. Everything in the panel is a real control for a real
 part of the system — nothing is decoration.
 
@@ -42,7 +42,7 @@ first. Click an entry to put it back on the clipboard.
 
 ## Wallpaper
 
-`Super + Shift + W` shows the wallpapers in `/usr/share/backgrounds/mahadevanos`
+`Super + Shift + W` shows the wallpapers in `/usr/share/backgrounds/mahaos`
 and your own pictures in `~/Pictures`. The choice is remembered for the next
 login.
 
@@ -58,14 +58,14 @@ and the keyboard shortcuts keep working; open a terminal with `Super + Q` and
 start it again:
 
 ```bash
-qs -p /usr/share/mahadevanos/quickshell/shell.qml &
+qs -p /usr/share/mahaos/quickshell/shell.qml &
 ```
 
 If the desktop itself comes up wrong after you edited a configuration file, put
 the shipped configuration back:
 
 ```bash
-mahadevanos-reset-hyprland        # or Super + Shift + Alt + R
+mahaos-reset-hyprland        # or Super + Shift + Alt + R
 ```
 
 Your old files are moved aside, never deleted. And `Ctrl + Alt + F2` is always a

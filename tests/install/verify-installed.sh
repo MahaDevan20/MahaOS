@@ -16,7 +16,7 @@ id liveuser >/dev/null 2>&1 && fail "liveuser exists on the installed system" ||
 
 echo "--- installer removed"
 [ ! -e /usr/bin/calamares ] && ok "calamares binary absent" || fail "calamares binary present"
-[ ! -e /usr/local/bin/mahadevanos-installer ] && ok "installer wrapper absent" || fail "installer wrapper present"
+[ ! -e /usr/local/bin/mahaos-installer ] && ok "installer wrapper absent" || fail "installer wrapper present"
 [ ! -e /etc/calamares ] && ok "/etc/calamares absent" || fail "/etc/calamares present"
 pacman -Q calamares >/dev/null 2>&1 && fail "calamares package installed" || ok "calamares package not installed"
 
@@ -28,13 +28,13 @@ if sudo -n true 2>/dev/null; then fail "sudo works without a password"; else ok 
 echo "--- desktop config"
 [ -f /etc/xdg/hypr/hyprland.lua ] && ok "/etc/xdg/hypr/hyprland.lua present" || fail "hyprland.lua missing"
 [ -f "$HOME/.config/hypr/hyprland.lua" ] && ok "user hyprland.lua from skel present" || fail "user hyprland.lua missing"
-grep -rqsE 'mahadevanos-installer|calamares' /etc/skel /etc/xdg/hypr "$HOME/.config" 2>/dev/null \
+grep -rqsE 'mahaos-installer|calamares' /etc/skel /etc/xdg/hypr "$HOME/.config" 2>/dev/null \
   && fail "a desktop config still references the installer" || ok "no installer reference in desktop config"
 
 echo "--- no live-only unit"
-ls /etc/systemd/system/mahadevanos-liveuser.service 2>/dev/null && fail "live-only unit present" || ok "no live-only unit"
-[ ! -e /etc/mahadevanos-live ] && ok "no live-session marker" || fail "/etc/mahadevanos-live present"
-systemctl --failed --no-legend --no-pager | grep -q mahadevanos && fail "a mahadevanos unit failed" || ok "no failed mahadevanos unit"
+ls /etc/systemd/system/mahaos-liveuser.service 2>/dev/null && fail "live-only unit present" || ok "no live-only unit"
+[ ! -e /etc/mahaos-live ] && ok "no live-session marker" || fail "/etc/mahaos-live present"
+systemctl --failed --no-legend --no-pager | grep -q mahaos && fail "a mahaos unit failed" || ok "no failed mahaos unit"
 
 echo "--- sudo works for this account (recovery needs it)"
 if id -nG 2>/dev/null | tr ' ' '\n' | grep -qx wheel; then
@@ -107,7 +107,7 @@ else
 fi
 # The ESP is mounted with umask=0077, so its contents are root-only and this
 # script must stay unprivileged. tests/install/gui-install-audit.sh (root) checks
-# EFI/mahadevanos/grubx64.efi and EFI/BOOT/BOOTX64.EFI; here the mount is what
+# EFI/mahaos/grubx64.efi and EFI/BOOT/BOOTX64.EFI; here the mount is what
 # matters.
 if findmnt -rn -o TARGET /boot/efi >/dev/null 2>&1; then
   ok "ESP mounted at /boot/efi (contents are root-only)"
@@ -115,9 +115,9 @@ else
   fail "/boot/efi is not a mount point"
 fi
 
-echo "--- learning material, offline (mahadevanos-learning)"
+echo "--- learning material, offline (mahaos-learning)"
 for doc in commands shortcuts network recovery; do
-  f="/usr/share/doc/mahadevanos/$doc.md"
+  f="/usr/share/doc/mahaos/$doc.md"
   if [[ -s "$f" ]]; then ok "$f ($(wc -c <"$f") bytes)"; else fail "$f is missing"; fi
 done
 if [[ -x /usr/bin/mhelp ]]; then
@@ -138,7 +138,7 @@ if [[ -x /usr/bin/mhelp ]]; then
 else
   fail "/usr/bin/mhelp is missing"
 fi
-for entry in mahadevanos-shortcuts mahadevanos-help; do
+for entry in mahaos-shortcuts mahaos-help; do
   [[ -f "/usr/share/applications/$entry.desktop" ]] \
     && ok "$entry.desktop installed" || fail "$entry.desktop missing"
 done
@@ -155,9 +155,9 @@ fi
 [[ -s /etc/skel/practice/README.md ]] && ok "/etc/skel/practice/README.md present" || fail "/etc/skel/practice missing"
 
 echo "--- terminal hint and man pages"
-[[ -f /etc/profile.d/10-mahadevanos-hint.sh ]] && ok "hint installed in /etc/profile.d" || fail "hint missing"
+[[ -f /etc/profile.d/10-mahaos-hint.sh ]] && ok "hint installed in /etc/profile.d" || fail "hint missing"
 if man -w ls >/dev/null 2>&1; then ok "man page for ls found ($(man -w ls))"; else fail "man-db/man-pages not working"; fi
-grep -q 'Type mhelp for commands, shortcuts and network help.' /etc/profile.d/10-mahadevanos-hint.sh \
+grep -q 'Type mhelp for commands, shortcuts and network help.' /etc/profile.d/10-mahaos-hint.sh \
   && ok "hint text is the expected one-liner" || fail "hint text changed"
 
 echo "--- Dolphin stays the file manager"
@@ -167,10 +167,10 @@ pacman -Q dolphin >/dev/null 2>&1 && ok "dolphin package installed" || fail "dol
   || echo "note: org.kde.dolphin.desktop not found under /usr/share/applications"
 
 echo "--- /boot alignment package"
-[[ -x /usr/bin/mahadevanos-padboot ]] && ok "mahadevanos-padboot installed" || fail "mahadevanos-padboot missing"
-[[ -f /usr/share/libalpm/hooks/95-mahadevanos-padboot.hook ]] \
+[[ -x /usr/bin/mahaos-padboot ]] && ok "mahaos-padboot installed" || fail "mahaos-padboot missing"
+[[ -f /usr/share/libalpm/hooks/95-mahaos-padboot.hook ]] \
   && ok "pacman hook installed" || fail "pacman hook missing"
-[[ -x /usr/lib/initcpio/post/50-mahadevanos-padboot.sh ]] \
+[[ -x /usr/lib/initcpio/post/50-mahaos-padboot.sh ]] \
   && ok "mkinitcpio post hook installed" || fail "mkinitcpio post hook missing"
 for f in /boot/vmlinuz-* /boot/initramfs-*.img; do
   [[ -f "$f" ]] || continue
@@ -186,13 +186,13 @@ for pkg in snapper snap-pac grub-btrfs btrfs-assistant kitty; do
   if pacman -Q "$pkg" >/dev/null 2>&1; then ok "package $(pacman -Q "$pkg")"; else fail "$pkg is not installed"; fi
 done
 for unit in grub-btrfsd.service snapper-timeline.timer snapper-cleanup.timer \
-            snapper-boot.timer mahadevanos-snapshot-guard.timer; do
+            snapper-boot.timer mahaos-snapshot-guard.timer; do
   state="$(systemctl is-enabled "$unit" 2>/dev/null)"
   if [[ "$state" == "enabled" ]]; then ok "$unit is enabled"; else fail "$unit is not enabled (state: ${state:-none})"; fi
 done
-[[ -x /usr/bin/mahadevanos-snapshot-guard ]] && ok "mahadevanos-snapshot-guard installed" \
-  || fail "mahadevanos-snapshot-guard is missing"
-[[ -f /usr/lib/systemd/system/mahadevanos-snapshot-guard.service ]] \
+[[ -x /usr/bin/mahaos-snapshot-guard ]] && ok "mahaos-snapshot-guard installed" \
+  || fail "mahaos-snapshot-guard is missing"
+[[ -f /usr/lib/systemd/system/mahaos-snapshot-guard.service ]] \
   && ok "the guard service unit is installed" || fail "the guard service unit is missing"
 [[ -x /usr/bin/btrfs-assistant ]] && ok "btrfs-assistant installed" || fail "btrfs-assistant is missing"
 [[ -f /usr/share/applications/btrfs-assistant.desktop ]] \
@@ -228,10 +228,10 @@ for img in /boot/initramfs-linux.img /boot/initramfs-linux-lts.img; do
     fail "$(basename "$img") has no overlayfs hook: a snapshot boot would be read-only"
   fi
 done
-if [[ -s /usr/share/doc/mahadevanos/recovery.md ]]; then
-  ok "recovery.md is installed ($(wc -c < /usr/share/doc/mahadevanos/recovery.md) bytes)"
+if [[ -s /usr/share/doc/mahaos/recovery.md ]]; then
+  ok "recovery.md is installed ($(wc -c < /usr/share/doc/mahaos/recovery.md) bytes)"
 else
-  fail "recovery.md is missing from /usr/share/doc/mahadevanos"
+  fail "recovery.md is missing from /usr/share/doc/mahaos"
 fi
 if [[ -x /usr/bin/mhelp ]]; then
   mhelp_recovery="$(mhelp recovery 2>&1)"
@@ -247,10 +247,14 @@ snapper_list_out="$(snapper -c root list 2>&1)" || true
 printf 'snapper -c root list (unprivileged): %s\n' "$(head -2 <<<"$snapper_list_out" | tr '\n' ' ')"
 
 # No live-only leftovers from the installer, either.
-[ ! -e /usr/lib/mahadevanos ] && ok "no /usr/lib/mahadevanos kernel stash" || fail "kernel stash left behind"
+[ ! -e /usr/lib/mahaos ] && ok "no /usr/lib/mahaos kernel stash" || fail "kernel stash left behind"
 
  echo "--- installed system identity and filesystems"
-grep -E '^(ID|PRETTY_NAME)=' /etc/os-release
+cat /etc/os-release
+grep -qx 'NAME="MahaOS"' /etc/os-release && ok "os-release NAME is MahaOS" || fail "os-release NAME is not MahaOS"
+grep -qx 'PRETTY_NAME="MahaOS"' /etc/os-release && ok "os-release PRETTY_NAME is MahaOS" || fail "os-release PRETTY_NAME is not MahaOS"
+grep -qx 'ID=mahaos' /etc/os-release && ok "os-release ID is mahaos" || fail "os-release ID is not mahaos"
+grep -qx 'ID_LIKE=arch' /etc/os-release && ok "os-release ID_LIKE is arch" || fail "os-release ID_LIKE is not arch"
 findmnt -no FSTYPE,OPTIONS / | head -1
 findmnt -no FSTYPE /boot/efi
 lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS | grep -E 'vda|NAME'

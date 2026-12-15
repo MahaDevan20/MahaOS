@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build out/mahadevanos-<date>-x86_64.iso with mkarchiso.
+# Build out/mahaos-<date>-x86_64.iso with mkarchiso.
 #
 # What this guarantees:
 #   * Arch repositories pinned to iso/profile/PINNED_DATE (repeatable builds).
@@ -17,12 +17,12 @@ require pacman sudo sha256sum awk bsdtar
 command -v mkarchiso >/dev/null 2>&1 || die "mkarchiso missing: pacman -S archiso"
 
 # Two supported ways to build: as your normal user (the script elevates with
-# sudo itself), or as root with MAHADEVANOS_ALLOW_ROOT=1 when no password prompt
+# sudo itself), or as root with MAHAOS_ALLOW_ROOT=1 when no password prompt
 # is possible. mkarchiso requires root either way.
 if [[ $EUID -eq 0 ]]; then
-  [[ "${MAHADEVANOS_ALLOW_ROOT:-0}" == "1" ]] ||
-    die "run as your normal user (the script calls sudo mkarchiso itself), or set MAHADEVANOS_ALLOW_ROOT=1 when already root"
-  warn "running as root because MAHADEVANOS_ALLOW_ROOT=1"
+  [[ "${MAHAOS_ALLOW_ROOT:-0}" == "1" ]] ||
+    die "run as your normal user (the script calls sudo mkarchiso itself), or set MAHAOS_ALLOW_ROOT=1 when already root"
+  warn "running as root because MAHAOS_ALLOW_ROOT=1"
   SUDO=()
 else
   SUDO=(sudo)
@@ -40,7 +40,7 @@ export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 # mkarchiso names the image after iso_version in profiledef.sh (%Y.%m.%d), so the
 # expected filename has to use the same format, not the ISO_DATE compact form.
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
-iso_file="$OUT_DIR/mahadevanos-${iso_version}-x86_64.iso"
+iso_file="$OUT_DIR/mahaos-${iso_version}-x86_64.iso"
 
 log "pinned Arch Linux Archive date: $pinned"
 log "ISO label: $label"
@@ -137,7 +137,7 @@ for pkgfile in "$REPO_DIR"/x86_64/*.pkg.tar.zst; do
   case "$(basename "$pkgfile")" in *-debug-*) continue ;; esac
   name="$(bsdtar -xOf "$pkgfile" .PKGINFO 2>/dev/null | sed -n 's/^pkgname = //p' | head -1 || true)"
   [[ -n "$name" ]] || continue
-  origin["$name"]="mahadevanos-local"
+  origin["$name"]="mahaos-local"
 done
 
 unresolved=()
@@ -159,9 +159,9 @@ unresolved=()
 rm -f "$manifest.unsorted"
 
 if (( ${#unresolved[@]} )); then
-  die "these installed packages belong to no known repository (core/extra/multilib/mahadevanos-local):
+  die "these installed packages belong to no known repository (core/extra/multilib/mahaos-local):
      ${unresolved[*]}
-     Set MAHADEVANOS_SKIP_ORIGIN_CHECK=1 only after verifying them by hand."
+     Set MAHAOS_SKIP_ORIGIN_CHECK=1 only after verifying them by hand."
 fi
 
 log "all ${#installed[@]} installed packages resolved to a known repository"

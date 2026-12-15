@@ -7,7 +7,7 @@ local terminal = "kitty"
 -- `qs ipc` resolves the running instance by config path, so the path is not
 -- optional: without it every keybind failed with "Could not find default config
 -- directory or shell.qml" (found by booting the M4 ISO).
-local shell    = "qs -p /usr/share/mahadevanos/quickshell/shell.qml ipc call mahashell "
+local shell    = "qs -p /usr/share/mahaos/quickshell/shell.qml ipc call mahashell "
 
 hl.bind(mod .. " + Q",      hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
@@ -72,4 +72,4 @@ hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config())
 -- Last resort for a config that Hyprland itself rejects: put the shipped
 -- defaults back (the compositor keeps running on its built-in defaults until
 -- it is restarted, and tty2 is always reachable with Ctrl+Alt+F2).
-hl.bind(mod .. " + SHIFT + ALT + R", hl.dsp.exec_cmd("kitty -e mahadevanos-reset-hyprland"))
+hl.bind(mod .. " + SHIFT + ALT + R", hl.dsp.exec_cmd("kitty -e mahaos-reset-hyprland"))

@@ -1,6 +1,6 @@
-# MahaDevan's OS — getting on a network
+# MahaOS — getting on a network
 
-MahaDevan's OS uses **NetworkManager** for every connection (Ethernet, Wi-Fi,
+MahaOS uses **NetworkManager** for every connection (Ethernet, Wi-Fi,
 mobile broadband) and ships its applet in the panel, its `nmcli` command and the
 menu-based `nmtui`. Nothing else is needed for the steps below.
 

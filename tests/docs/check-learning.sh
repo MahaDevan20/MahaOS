@@ -9,7 +9,7 @@
 #   * a command the guides teach is not actually installed by this image;
 #   * mhelp cannot show a page, cannot find a word, or exits 0 when it should not;
 #   * the terminal hint prints more than once per session;
-#   * mahadevanos-padboot does not align a file, or is not wired into pacman and
+#   * mahaos-padboot does not align a file, or is not wired into pacman and
 #     mkinitcpio.
 set -uo pipefail
 
@@ -115,7 +115,7 @@ for pkg in networkmanager network-manager-applet wpa_supplicant iproute2 iputils
 done
 
 echo "=== mhelp works offline"
-export MAHADEVANOS_DOCS="$PROJECT_ROOT/learning"
+export MAHAOS_DOCS="$PROJECT_ROOT/learning"
 index_out="$(learning/mhelp 2>&1)"
 if grep -q 'mhelp commands' <<<"$index_out"; then ok "mhelp shows the index"; else no "mhelp has no index"; fi
 for page in commands keys network recovery; do
@@ -137,10 +137,10 @@ if learning/mhelp "zzzznotaword" >/dev/null 2>&1; then
 else
   ok "mhelp exits nonzero when nothing matches"
 fi
-unset MAHADEVANOS_DOCS
+unset MAHAOS_DOCS
 
 echo "=== the terminal hint prints once per session"
-hint="$PROJECT_ROOT/learning/10-mahadevanos-hint.sh"
+hint="$PROJECT_ROOT/learning/10-mahaos-hint.sh"
 count="$(bash -i -c ". '$hint'; . '$hint'" 2>/dev/null | grep -c 'Type mhelp for commands, shortcuts and network help.')"
 if [[ "$count" == "1" ]]; then
   ok "the hint appears exactly once when the file is sourced twice"
@@ -161,21 +161,21 @@ if grep -qE '^shell /bin/bash --login' configs/kitty/kitty.conf; then
 else
   no "kitty.conf does not start a login shell: the mhelp hint would never print"
 fi
-if grep -q '10-mahadevanos-hint.sh' packaging/mahadevanos-learning/PKGBUILD; then
+if grep -q '10-mahaos-hint.sh' packaging/mahaos-learning/PKGBUILD; then
   ok "the hint is shipped to /etc/profile.d by the package"
 else
   no "the hint is not installed by the package"
 fi
 
 echo "=== /boot padding: the script, the pacman hook and the mkinitcpio hook"
-padboot="$PROJECT_ROOT/scripts/mahadevanos-padboot"
+padboot="$PROJECT_ROOT/scripts/mahaos-padboot"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/boot"
 # 5000 bytes = one full block plus a partial tail, the shape GRUB fails on.
 head -c 5000 /dev/urandom >"$tmp/boot/vmlinuz-linux"
 head -c 5000 "$tmp/boot/vmlinuz-linux" >"$tmp/original-head"
-MAHADEVANOS_BOOT_DIR="$tmp/boot" "$padboot" >"$tmp/out1" 2>&1
+MAHAOS_BOOT_DIR="$tmp/boot" "$padboot" >"$tmp/out1" 2>&1
 rc=$?
 size="$(stat -c %s "$tmp/boot/vmlinuz-linux")"
 if (( rc == 0 )) && (( size % 4096 == 0 )) && (( size == 8192 )); then
@@ -189,34 +189,34 @@ if cmp -s "$tmp/original-head" <(head -c 5000 "$tmp/boot/vmlinuz-linux"); then
 else
   no "padding rewrote the file instead of appending to it"
 fi
-MAHADEVANOS_BOOT_DIR="$tmp/boot" "$padboot" >"$tmp/out2" 2>&1 && grep -q 'aligned' "$tmp/out2" &&
+MAHAOS_BOOT_DIR="$tmp/boot" "$padboot" >"$tmp/out2" 2>&1 && grep -q 'aligned' "$tmp/out2" &&
   ok "a second run is a no-op" || no "a second run reported a problem"
 head -c 4096 /dev/urandom >"$tmp/boot/initramfs-linux.img"
-MAHADEVANOS_BOOT_DIR="$tmp/boot" "$padboot" -q >"$tmp/out3" 2>&1 &&
+MAHAOS_BOOT_DIR="$tmp/boot" "$padboot" -q >"$tmp/out3" 2>&1 &&
   ok "an already aligned initramfs passes" || no "an aligned initramfs failed"
 mkdir -p "$tmp/empty"
-MAHADEVANOS_BOOT_DIR="$tmp/empty" "$padboot"; (( $? == 0 )) &&
+MAHAOS_BOOT_DIR="$tmp/empty" "$padboot"; (( $? == 0 )) &&
   ok "an empty /boot is a no-op (live ISO)" || no "an empty /boot exits nonzero"
 
-if [[ -x "$padboot" ]] && bash -n "$padboot"; then ok "mahadevanos-padboot is executable and parses"; else no "mahadevanos-padboot is broken"; fi
+if [[ -x "$padboot" ]] && bash -n "$padboot"; then ok "mahaos-padboot is executable and parses"; else no "mahaos-padboot is broken"; fi
 
-hook="$PROJECT_ROOT/configs/bootpad/95-mahadevanos-padboot.hook"
+hook="$PROJECT_ROOT/configs/bootpad/95-mahaos-padboot.hook"
 grep -q '^Type = Path' "$hook" && grep -q '^Target = boot/vmlinuz-\*' "$hook" &&
-  grep -q '^Exec = /usr/bin/mahadevanos-padboot' "$hook" &&
+  grep -q '^Exec = /usr/bin/mahaos-padboot' "$hook" &&
   ok "the pacman hook fires on kernel install and upgrade" || no "the pacman hook is not wired to boot/vmlinuz-*"
 
-post="$PROJECT_ROOT/configs/bootpad/50-mahadevanos-padboot.post"
-bash -n "$post" && grep -q '/usr/bin/mahadevanos-padboot' "$post" &&
+post="$PROJECT_ROOT/configs/bootpad/50-mahaos-padboot.post"
+bash -n "$post" && grep -q '/usr/bin/mahaos-padboot' "$post" &&
   ok "the mkinitcpio post hook calls the padder" || no "the mkinitcpio post hook is broken"
 
-pkgbuild="$PROJECT_ROOT/packaging/mahadevanos-bootpad/PKGBUILD"
-grep -q 'usr/lib/initcpio/post/50-mahadevanos-padboot.sh' "$pkgbuild" &&
-  grep -q 'usr/share/libalpm/hooks/95-mahadevanos-padboot.hook' "$pkgbuild" &&
+pkgbuild="$PROJECT_ROOT/packaging/mahaos-bootpad/PKGBUILD"
+grep -q 'usr/lib/initcpio/post/50-mahaos-padboot.sh' "$pkgbuild" &&
+  grep -q 'usr/share/libalpm/hooks/95-mahaos-padboot.hook' "$pkgbuild" &&
   ok "the package installs both hooks (they are not copied loosely)" ||
   no "the bootpad package does not install its hooks"
 
-lpkg="$PROJECT_ROOT/packaging/mahadevanos-learning/PKGBUILD"
-grep -q 'usr/share/doc/mahadevanos' "$lpkg" && grep -q 'etc/profile.d' "$lpkg" &&
+lpkg="$PROJECT_ROOT/packaging/mahaos-learning/PKGBUILD"
+grep -q 'usr/share/doc/mahaos' "$lpkg" && grep -q 'etc/profile.d' "$lpkg" &&
   grep -q 'etc/skel/practice' "$lpkg" &&
   ok "the learning package installs the guides, the hint and the practice folder" ||
   no "the learning package is missing files"
@@ -239,13 +239,13 @@ for needle in 'snapper -c root list' 'snapper -c root rollback' 'btrfs subvolume
     no "commands.md does not teach '$needle'"
   fi
 done
-if grep -q 'for doc in commands shortcuts network recovery' packaging/mahadevanos-learning/PKGBUILD; then
+if grep -q 'for doc in commands shortcuts network recovery' packaging/mahaos-learning/PKGBUILD; then
   ok "the learning package ships recovery.md"
 else
   no "the learning package does not ship recovery.md"
 fi
-if grep -q 'usr/bin/mahadevanos-snapshot-guard' packaging/mahadevanos-settings/PKGBUILD &&
-   grep -q 'usr/lib/systemd/system/mahadevanos-snapshot-guard.timer' packaging/mahadevanos-settings/PKGBUILD; then
+if grep -q 'usr/bin/mahaos-snapshot-guard' packaging/mahaos-settings/PKGBUILD &&
+   grep -q 'usr/lib/systemd/system/mahaos-snapshot-guard.timer' packaging/mahaos-settings/PKGBUILD; then
   ok "the settings package ships the snapshot guard and its timer"
 else
   no "the settings package does not ship the snapshot guard or its timer"
@@ -275,7 +275,7 @@ done
 # exercise it against a stub snapper: the newest snapshot becomes the anchor, a
 # second run changes nothing, and a newer snapshot releases the old anchor.
 echo "=== the snapshot guard keeps exactly one protected anchor"
-guard="$PROJECT_ROOT/scripts/mahadevanos-snapshot-guard"
+guard="$PROJECT_ROOT/scripts/mahaos-snapshot-guard"
 guard_tmp="$(mktemp -d)"
 mkdir -p "$guard_tmp/configs" "$guard_tmp/state" "$guard_tmp/bin"
 : >"$guard_tmp/configs/root"
@@ -291,8 +291,8 @@ STUB
 chmod +x "$guard_tmp/bin/snapper"
 guard_run() {
   env STUB_LOG="$guard_tmp/calls" STUB_MAX="${STUB_MAX:-3}" \
-    MAHADEVANOS_SNAPSHOT_CONFIG_DIR="$guard_tmp/configs" \
-    MAHADEVANOS_SNAPSHOT_STATE_DIR="$guard_tmp/state" \
+    MAHAOS_SNAPSHOT_CONFIG_DIR="$guard_tmp/configs" \
+    MAHAOS_SNAPSHOT_STATE_DIR="$guard_tmp/state" \
     SNAPPER="$guard_tmp/bin/snapper" "$guard" "$@"
 }
 : >"$guard_tmp/calls"
@@ -327,15 +327,15 @@ if grep -q -- 'userdata important=no 3' "$guard_tmp/calls"; then
 else
   no "the previous anchor was never downgraded"
 fi
-if [[ ! -e "$guard_tmp/configs/nope" ]] && env MAHADEVANOS_SNAPSHOT_CONFIG_DIR="$guard_tmp/configs" \
-     MAHADEVANOS_SNAPSHOT_STATE_DIR="$guard_tmp/state" SNAPPER="$guard_tmp/bin/snapper" \
+if [[ ! -e "$guard_tmp/configs/nope" ]] && env MAHAOS_SNAPSHOT_CONFIG_DIR="$guard_tmp/configs" \
+     MAHAOS_SNAPSHOT_STATE_DIR="$guard_tmp/state" SNAPPER="$guard_tmp/bin/snapper" \
      "$guard" -q --quiet 2>/dev/null; then
   ok "an unknown config is not an error (nothing to protect)"
 fi
 rm -rf "$guard_tmp"
-bash -n "$guard" && ok "mahadevanos-snapshot-guard parses" || no "mahadevanos-snapshot-guard does not parse"
-for unit in configs/snapshot-guard/mahadevanos-snapshot-guard.service \
-            configs/snapshot-guard/mahadevanos-snapshot-guard.timer; do
+bash -n "$guard" && ok "mahaos-snapshot-guard parses" || no "mahaos-snapshot-guard does not parse"
+for unit in configs/snapshot-guard/mahaos-snapshot-guard.service \
+            configs/snapshot-guard/mahaos-snapshot-guard.timer; do
   [[ -s "$PROJECT_ROOT/$unit" ]] && ok "$unit present" || no "$unit missing"
 done
 

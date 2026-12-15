@@ -11,21 +11,21 @@ its slideshow are in `tests/evidence/2026-12-08/gui-final/`. The offline checks
 the battery/brightness/volume/Bluetooth/Wi-Fi controls, which need hardware a VM
 does not have — the list is in
 [`real-hardware-checklist.md`](real-hardware-checklist.md). The beginner-facing
-version ships as `/usr/share/doc/mahadevanos/desktop.md` (`mhelp desktop`).
+version ships as `/usr/share/doc/mahaos/desktop.md` (`mhelp desktop`).
 
 ## What starts, and from where
 
 | Piece | Package | Files |
 |---|---|---|
-| Hyprland entry point | `mahadevanos-settings` | `/etc/xdg/hypr/hyprland.lua` (loads `modules/`) |
-| Hyprland modules | `mahadevanos-settings` | `/etc/xdg/hypr/modules/{10-monitors,20-environment,30-look,40-input,50-binds,60-autostart,70-rules}.lua` |
-| MahaShell (Quickshell) | `mahadevanos-settings` | `/usr/share/mahadevanos/quickshell/*.qml` |
-| Lock screen | `mahadevanos-settings` | `/etc/xdg/hypr/hyprlock.conf` |
-| Repair script | `mahadevanos-settings` | `/usr/bin/mahadevanos-reset-hyprland` |
-| Greeter theme | `mahadevanos-branding` | `/usr/share/sddm/themes/mahadevanos/` |
-| Boot splash | `mahadevanos-branding` | `/usr/share/plymouth/themes/mahadevanos/` |
+| Hyprland entry point | `mahaos-settings` | `/etc/xdg/hypr/hyprland.lua` (loads `modules/`) |
+| Hyprland modules | `mahaos-settings` | `/etc/xdg/hypr/modules/{10-monitors,20-environment,30-look,40-input,50-binds,60-autostart,70-rules}.lua` |
+| MahaShell (Quickshell) | `mahaos-settings` | `/usr/share/mahaos/quickshell/*.qml` |
+| Lock screen | `mahaos-settings` | `/etc/xdg/hypr/hyprlock.conf` |
+| Repair script | `mahaos-settings` | `/usr/bin/mahaos-reset-hyprland` |
+| Greeter theme | `mahaos-branding` | `/usr/share/sddm/themes/mahaos/` |
+| Boot splash | `mahaos-branding` | `/usr/share/plymouth/themes/mahaos/` |
 
-`60-autostart.lua` starts `qs -p /usr/share/mahadevanos/quickshell/shell.qml`,
+`60-autostart.lua` starts `qs -p /usr/share/mahaos/quickshell/shell.qml`,
 the polkit agents and `swaybg` with the wallpaper the user picked (or the shipped
 one). NetworkManager and BlueZ applets are no longer started: Quick Settings
 drives both through Quickshell's services.
@@ -74,7 +74,7 @@ Three independent escapes from a broken desktop config:
 2. **Hyprland's own fallback.** If the entry file itself is rejected, Hyprland
    starts on its built-in defaults — the session still comes up, and the keybinds
    fail harmlessly because `qs ipc` cannot reach a shell that is not running.
-3. **Repair.** `SUPER + SHIFT + ALT + R` opens `mahadevanos-reset-hyprland`,
+3. **Repair.** `SUPER + SHIFT + ALT + R` opens `mahaos-reset-hyprland`,
    which moves `~/.config/hypr` aside (never deletes it) and copies the shipped
    files back. `Ctrl + Alt + F2` is always a plain TTY: SDDM runs on tty1.
 
@@ -89,7 +89,7 @@ background is the shipped wallpaper, dimmed; the card holds user, password and
 Sign in; suspend/restart/power-off sit bottom right, session and layout bottom
 left.
 
-The Plymouth theme is the shipped `mahadevanos` script theme, selected by
+The Plymouth theme is the shipped `mahaos` script theme, selected by
 `installer/postinstall/10-mkinitcpio.sh` (`plymouth-set-default-theme`) before
 `mkinitcpio -P`, with the `plymouth` hook after `udev` and `splash` on the
 kernel command line (`grubcfg.conf` for the installed system,

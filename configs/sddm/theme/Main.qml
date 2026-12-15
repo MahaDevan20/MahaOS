@@ -1,4 +1,4 @@
-// MahaDevan's OS — SDDM greeter theme.
+// MahaOS — SDDM greeter theme.
 //
 // The layout is our own; the input widgets (TextBox, PasswordBox, ComboBox,
 // LayoutBox, Background) come from SddmComponents 2.0, the same components the
@@ -65,7 +65,7 @@ Rectangle {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "MahaDevan's OS"
+            text: "MahaOS"
             color: "#23ebd1"
             font.family: "Noto Sans"
             font.pixelSize: 18

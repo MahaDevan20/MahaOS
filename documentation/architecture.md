@@ -5,11 +5,11 @@
 ```
 UEFI firmware
   └─ ISO (systemd-boot, live only)
-       ├─ mahadevanos-linux        default, stock kernel
-       ├─ mahadevanos-linux-lts    fallback kernel
-       └─ mahadevanos-safe-graphics nomodeset for broken GPU/VM graphics
+       ├─ mahaos-linux        default, stock kernel
+       ├─ mahaos-linux-lts    fallback kernel
+       └─ mahaos-safe-graphics nomodeset for broken GPU/VM graphics
             └─ SDDM autologin → liveuser → Hyprland (fallback session: labwc)
-                 └─ "Install MahaDevan's OS" → Calamares
+                 └─ "Install MahaOS" → Calamares
                       └─ partition → mount → unpackfs (airootfs.sfs → /) → …
                            └─ post-install chroot scripts
                                 └─ reboot → GRUB (installed) → SDDM → user

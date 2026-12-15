@@ -20,13 +20,13 @@ export LC_ALL=C
 # ignored.
 # `chattr +C` (NOCOW, which also disables compression) keeps /boot a plain extent
 # map; it must be set *before* the kernels and initramfs are written.
-echo ":: [mahadevanos] disabling btrfs compression on /boot (GRUB cannot read zstd-compressed kernels)"
+echo ":: [mahaos] disabling btrfs compression on /boot (GRUB cannot read zstd-compressed kernels)"
 boot_fs="$(findmnt -no FSTYPE -T /boot 2>/dev/null || true)"
 [[ -n "$boot_fs" ]] || boot_fs="$(findmnt -no FSTYPE -T / 2>/dev/null || echo unknown)"
 if [[ "$boot_fs" == "btrfs" ]]; then
-  chattr +C /boot 2>/dev/null || echo ":: [mahadevanos] WARNING: chattr +C /boot failed; GRUB may not read the kernel" >&2
+  chattr +C /boot 2>/dev/null || echo ":: [mahaos] WARNING: chattr +C /boot failed; GRUB may not read the kernel" >&2
 else
-  echo ":: [mahadevanos] /boot is on ${boot_fs}; no btrfs compression to disable"
+  echo ":: [mahaos] /boot is on ${boot_fs}; no btrfs compression to disable"
 fi
 
 # The live squashfs has an empty /boot (mkarchiso deletes it before building the
@@ -34,7 +34,7 @@ fi
 #
 # Authoritative source is the kernel package itself: both linux and linux-lts
 # install /usr/lib/modules/<kver>/vmlinuz, which mkarchiso keeps. The copy that
-# customize_airootfs.sh stashes in /usr/lib/mahadevanos/kernel is only a
+# customize_airootfs.sh stashes in /usr/lib/mahaos/kernel is only a
 # fallback, so a missing stash can no longer leave an empty /boot behind.
 kernel_source() {
   local kernel="$1" path
@@ -43,7 +43,7 @@ kernel_source() {
     printf '%s\n' "$path"
     return 0
   fi
-  path="/usr/lib/mahadevanos/kernel/vmlinuz-$kernel"
+  path="/usr/lib/mahaos/kernel/vmlinuz-$kernel"
   if [[ -s "$path" ]]; then
     printf '%s\n' "$path"
     return 0
@@ -51,48 +51,48 @@ kernel_source() {
   return 1
 }
 
-echo ":: [mahadevanos] restoring kernel images"
+echo ":: [mahaos] restoring kernel images"
 for kernel in linux linux-lts; do
   # Remove any copy written before compression was disabled, then copy again so
   # the file on disk is definitely uncompressed.
   rm -f "/boot/vmlinuz-$kernel"
   if ! src="$(kernel_source "$kernel")"; then
-    echo ":: [mahadevanos] ERROR: no vmlinuz for $kernel (checked /usr/lib/modules/*/vmlinuz and the live stash)" >&2
+    echo ":: [mahaos] ERROR: no vmlinuz for $kernel (checked /usr/lib/modules/*/vmlinuz and the live stash)" >&2
     exit 1
   fi
   install -Dm644 "$src" "/boot/vmlinuz-$kernel"
   size="$(stat -c %s "/boot/vmlinuz-$kernel")"
   if (( size < 5242880 )); then
-    echo ":: [mahadevanos] ERROR: /boot/vmlinuz-$kernel is only ${size} bytes (source $src)" >&2
+    echo ":: [mahaos] ERROR: /boot/vmlinuz-$kernel is only ${size} bytes (source $src)" >&2
     exit 1
   fi
-  echo ":: [mahadevanos] /boot/vmlinuz-$kernel ${size} bytes from $src"
+  echo ":: [mahaos] /boot/vmlinuz-$kernel ${size} bytes from $src"
 done
 
-# The GRUB theme is packaged under /boot/grub/themes/mahadevanos, but mkarchiso
+# The GRUB theme is packaged under /boot/grub/themes/mahaos, but mkarchiso
 # empties /boot before building the squashfs (the same reason the kernels above
 # are restored), so the unpacked target has no theme and GRUB fell back to its
 # plain menu. customize_airootfs.sh keeps a copy outside /boot; put it back now,
 # before the bootloader module runs grub-mkconfig.
-if [[ -d /usr/lib/mahadevanos/grub-themes/mahadevanos ]]; then
-  echo ":: [mahadevanos] restoring the GRUB theme"
+if [[ -d /usr/lib/mahaos/grub-themes/mahaos ]]; then
+  echo ":: [mahaos] restoring the GRUB theme"
   install -d -m 755 /boot/grub/themes
-  rm -rf /boot/grub/themes/mahadevanos
-  cp -a /usr/lib/mahadevanos/grub-themes/mahadevanos /boot/grub/themes/
+  rm -rf /boot/grub/themes/mahaos
+  cp -a /usr/lib/mahaos/grub-themes/mahaos /boot/grub/themes/
   for f in theme.txt background.png; do
-    if [[ ! -s "/boot/grub/themes/mahadevanos/$f" ]]; then
-      echo ":: [mahadevanos] ERROR: /boot/grub/themes/mahadevanos/$f is missing" >&2
+    if [[ ! -s "/boot/grub/themes/mahaos/$f" ]]; then
+      echo ":: [mahaos] ERROR: /boot/grub/themes/mahaos/$f is missing" >&2
       exit 1
     fi
   done
 else
-  echo ":: [mahadevanos] ERROR: the GRUB theme is missing from /usr/lib/mahadevanos/grub-themes" >&2
+  echo ":: [mahaos] ERROR: the GRUB theme is missing from /usr/lib/mahaos/grub-themes" >&2
   exit 1
 fi
 
-echo ":: [mahadevanos] restoring /etc/mkinitcpio.conf"
+echo ":: [mahaos] restoring /etc/mkinitcpio.conf"
 cat >/etc/mkinitcpio.conf <<'EOF'
-# Generated for the installed system by MahaDevan's OS post-install.
+# Generated for the installed system by MahaOS post-install.
 # btrfs is built into the module list so the root subvolume can be mounted
 # before udev settles; sd-encrypt is unnecessary because LUKS1 is unlocked by GRUB.
 #
@@ -139,17 +139,17 @@ fi
 # theme files are copied into it. `plymouth-set-default-theme` without -R only
 # writes /etc/plymouth/plymouthd.conf; the mkinitcpio run below does the rebuild.
 if command -v plymouth-set-default-theme >/dev/null 2>&1 &&
-   [[ -f /usr/share/plymouth/themes/mahadevanos/mahadevanos.plymouth ]]; then
-  echo ":: [mahadevanos] selecting the Plymouth theme"
-  plymouth-set-default-theme mahadevanos
+   [[ -f /usr/share/plymouth/themes/mahaos/mahaos.plymouth ]]; then
+  echo ":: [mahaos] selecting the Plymouth theme"
+  plymouth-set-default-theme mahaos
 else
-  echo ":: [mahadevanos] plymouth not installed; skipping the boot splash"
+  echo ":: [mahaos] plymouth not installed; skipping the boot splash"
 fi
 
-echo ":: [mahadevanos] regenerating initramfs"
+echo ":: [mahaos] regenerating initramfs"
 mkinitcpio -P
 
-echo ":: [mahadevanos] initramfs done"
+echo ":: [mahaos] initramfs done"
 
 # GRUB reads files in whole blocks and skips a btrfs tail extent (see the note at
 # the top): pad every /boot file to a 4096-byte boundary so its last extent is a
@@ -163,10 +163,10 @@ pad_to_block() {
   pad=$(( 4096 - rem ))
   head -c "$pad" /dev/zero >>"$file"
   sync
-  echo ":: [mahadevanos] padded $file by $pad bytes to a 4096-byte boundary"
+  echo ":: [mahaos] padded $file by $pad bytes to a 4096-byte boundary"
 }
 
-echo ":: [mahadevanos] aligning /boot files for GRUB's block reader"
+echo ":: [mahaos] aligning /boot files for GRUB's block reader"
 for file in /boot/vmlinuz-* /boot/initramfs-*.img; do
   [[ -f "$file" ]] || continue
   pad_to_block "$file"
@@ -177,11 +177,11 @@ for kernel in linux linux-lts; do
     [[ -f "$file" ]] || continue
     size="$(stat -c %s "$file")"
     if (( size % 4096 != 0 )); then
-      echo ":: [mahadevanos] ERROR: $file is $size bytes, not a multiple of 4096; GRUB would read it short" >&2
+      echo ":: [mahaos] ERROR: $file is $size bytes, not a multiple of 4096; GRUB would read it short" >&2
       exit 1
     fi
-    echo ":: [mahadevanos] $file $size bytes (aligned for GRUB)"
+    echo ":: [mahaos] $file $size bytes (aligned for GRUB)"
   done
 done
 
-echo ":: [mahadevanos] /boot is ready for GRUB"
+echo ":: [mahaos] /boot is ready for GRUB"

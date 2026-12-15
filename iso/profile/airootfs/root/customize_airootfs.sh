@@ -6,11 +6,11 @@
 # here cannot conflict with anything.
 set -euo pipefail
 
-echo ":: [mahadevanos] branding the live system"
-defaults=/usr/share/mahadevanos/defaults
+echo ":: [mahaos] branding the live system"
+defaults=/usr/share/mahaos/defaults
 
 if [[ ! -f "$defaults/os-release" ]]; then
-  echo ":: [mahadevanos] ERROR: $defaults/os-release missing (mahadevanos-branding not installed?)" >&2
+  echo ":: [mahaos] ERROR: $defaults/os-release missing (mahaos-branding not installed?)" >&2
   exit 1
 fi
 
@@ -19,7 +19,7 @@ fi
 rm -f /etc/os-release
 install -m644 "$defaults/os-release" /etc/os-release
 
-echo ":: [mahadevanos] live system branded"
+echo ":: [mahaos] live system branded"
 
 # snap-pac's pacman hooks are AbortOnFail, and the live root is a read-only
 # squashfs under an overlay: a pacman transaction in the live session would ask
@@ -35,40 +35,40 @@ echo ":: [mahadevanos] live system branded"
   echo 'snapshot = False'
 } >/etc/snap-pac.ini
 chmod 644 /etc/snap-pac.ini
-echo ":: [mahadevanos] snap-pac disabled in the live session"
+echo ":: [mahaos] snap-pac disabled in the live session"
 
 # mkarchiso deletes the contents of /boot right before it builds the squashfs
 # (_cleanup_pacstrap_dir), so the airootfs the installer unpacks onto the target
 # has no kernel. The kernel packages are installed and their modules are in
 # /usr/lib/modules, so only the /boot images are missing: keep a copy outside
-# /boot for /usr/share/mahadevanos/postinstall/10-mkinitcpio.sh to restore.
-install -d -m 755 /usr/lib/mahadevanos/kernel
+# /boot for /usr/share/mahaos/postinstall/10-mkinitcpio.sh to restore.
+install -d -m 755 /usr/lib/mahaos/kernel
 for vmlinuz in /boot/vmlinuz-*; do
   [[ -e "$vmlinuz" ]] || continue
-  install -m 644 "$vmlinuz" /usr/lib/mahadevanos/kernel/
-  echo ":: [mahadevanos] kept $(basename "$vmlinuz") for the installed system"
+  install -m 644 "$vmlinuz" /usr/lib/mahaos/kernel/
+  echo ":: [mahaos] kept $(basename "$vmlinuz") for the installed system"
 done
 
-# The GRUB theme has the same problem: mahadevanos-branding installs it under
-# /boot/grub/themes/mahadevanos, and _cleanup_pacstrap_dir deletes /boot before
+# The GRUB theme has the same problem: mahaos-branding installs it under
+# /boot/grub/themes/mahaos, and _cleanup_pacstrap_dir deletes /boot before
 # the squashfs is built, so the installer's unpackfs never saw it. The installed
 # system therefore booted with GRUB's plain fallback menu even though
 # GRUB_THEME pointed at the missing directory. Keep a copy outside /boot for
 # postinstall/10-mkinitcpio.sh to restore before grub-mkconfig runs.
-if [[ -d /boot/grub/themes/mahadevanos ]]; then
-  install -d -m 755 /usr/lib/mahadevanos/grub-themes
-  cp -a /boot/grub/themes/mahadevanos /usr/lib/mahadevanos/grub-themes/
-  echo ":: [mahadevanos] kept the GRUB theme for the installed system"
+if [[ -d /boot/grub/themes/mahaos ]]; then
+  install -d -m 755 /usr/lib/mahaos/grub-themes
+  cp -a /boot/grub/themes/mahaos /usr/lib/mahaos/grub-themes/
+  echo ":: [mahaos] kept the GRUB theme for the installed system"
 else
-  echo ":: [mahadevanos] WARNING: /boot/grub/themes/mahadevanos missing; the installed system will use the fallback GRUB menu" >&2
+  echo ":: [mahaos] WARNING: /boot/grub/themes/mahaos missing; the installed system will use the fallback GRUB menu" >&2
 fi
 
 # The live account gets the same practice folder a new user gets from /etc/skel
-# (mahadevanos-learning). Only that folder: liveuser's own hyprland.lua must not
+# (mahaos-learning). Only that folder: liveuser's own hyprland.lua must not
 # be replaced by the skel copy, which does not start the installer.
 if [[ -d /etc/skel/practice ]]; then
   rm -rf /home/liveuser/practice
   cp -a /etc/skel/practice /home/liveuser/practice
   chown -R 1000:1000 /home/liveuser/practice
-  echo ":: [mahadevanos] practice files placed in /home/liveuser/practice"
+  echo ":: [mahaos] practice files placed in /home/liveuser/practice"
 fi

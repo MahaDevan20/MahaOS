@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Fail the build if any package in the ISO manifest came from a repository other
-# than core/extra/multilib/mahadevanos-local (blueprint §6, §2 #16).
+# than core/extra/multilib/mahaos-local (blueprint §6, §2 #16).
 #
 # Usage: iso/checks/check-repo-origins.sh <manifest.txt>
 # The manifest is produced by scripts/build-iso.sh as "<repo>/<pkgname> <version>".
 set -euo pipefail
 
 manifest="${1:-}"
-allowed_re='^(core|extra|multilib|mahadevanos-local)/'
+allowed_re='^(core|extra|multilib|mahaos-local)/'
 bad_re='(cachyos|garuda|chaotic|archlinuxcn|endeavouros|manjaro|[a-z0-9]+-v[234])'
 
 if [[ -z "$manifest" || ! -s "$manifest" ]]; then
@@ -39,4 +39,4 @@ if (( fail != 0 )); then
   exit 1
 fi
 
-echo "check-repo-origins: OK ($count packages, all from Arch or mahadevanos-local)"
+echo "check-repo-origins: OK ($count packages, all from Arch or mahaos-local)"

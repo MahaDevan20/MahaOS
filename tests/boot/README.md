@@ -9,7 +9,7 @@ step (`documentation/installation/manual-test.md`).
 | `scripts/test-install-auto.sh --install` | unattended install rehearsal on `build/test-disk.qcow2`: partition, Btrfs subvolumes, `unsquashfs`, every postinstall script, `grub-install` (not the Calamares GUI) | `tests/evidence/<date>/install-rehearsal.log`, `install-rehearsal.txt` |
 | `scripts/test-install-auto.sh --boot-installed` | the installed disk boots without the ISO and an unprivileged user proves the live-only artefacts are gone | `tests/evidence/<date>/installed-boot.log`, `installed-boot.txt` |
 | `scripts/test-install.sh --prepare` / `--boot-installed` | interactive Calamares walkthrough VM (human step) | VM is interactive |
-| `iso/checks/check-repo-origins.sh` | every package comes from Arch or `mahadevanos-local` | build fails otherwise |
+| `iso/checks/check-repo-origins.sh` | every package comes from Arch or `mahaos-local` | build fails otherwise |
 | `scripts/checksum.sh --verify-only` | ISO and manifest match their recorded sums | exit status |
 
 `scripts/test-boot.sh` writes straight into `tests/evidence/<YYYY-MM-DD>/`; the

@@ -1,5 +1,5 @@
-# GRUB theme for MahaDevan's OS. Readability first: the menu must stay legible on
-# a 1366x768 laptop panel. Installed to /boot/grub/themes/mahadevanos/.
+# GRUB theme for MahaOS. Readability first: the menu must stay legible on
+# a 1366x768 laptop panel. Installed to /boot/grub/themes/mahaos/.
 #
 # Deliberately text-only: the earlier version referenced `select_*.png` and
 # `terminal_box_*.png` sliced pixmaps that were never shipped, and GRUB refuses
@@ -36,7 +36,7 @@ terminal-height: "70%"
     top = 12%
     width = 500
     height = 40
-    text = "MahaDevan's OS"
+    text = "MahaOS"
     font = "Unifont Regular 16"
     color = "#23ebd1"
 }

@@ -21,7 +21,7 @@ sudo ./profiles/zen-kernel.sh
 | `zen-kernel.sh` | linux-zen | `linux` stays default, `linux-lts` stays the fallback |
 
 Status: `IMPLEMENTED (untested)` — these have not been run against an installed
-MahaDevan's OS yet. Package names come from the Arch repos and can drift.
+MahaOS yet. Package names come from the Arch repos and can drift.
 
 `sudo` is used only because `pacman` and `systemctl` need it. The snapshot is
 taken before any package is downloaded, so a profile that breaks the system can be

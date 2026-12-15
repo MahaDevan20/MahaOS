@@ -3,12 +3,12 @@
 #
 # Brings up the M3 snapshot stack on top of the subvolume layout the mount module
 # already created (@, @home, @log, @cache, @snapshots mounted at /.snapshots):
-#   * snapper config "root" on /, with bounded retention (mahadevanos-settings);
+#   * snapper config "root" on /, with bounded retention (mahaos-settings);
 #   * snap-pac, which brackets every pacman transaction with a pre/post pair;
 #   * grub-btrfs + grub-btrfsd, which write the GRUB "Snapshots" submenu;
 #   * the overlayfs mkinitcpio hook (added to /etc/mkinitcpio.conf by
 #     10-mkinitcpio.sh) so a snapshot boots read-only but still writable via tmpfs;
-#   * mahadevanos-snapshot-guard, which keeps the newest snapshot marked
+#   * mahaos-snapshot-guard, which keeps the newest snapshot marked
 #     important so cleanup can never delete the last known-good state;
 #   * one "fresh install" snapshot, protected, so the first boot already has
 #     something to roll back to.
@@ -23,16 +23,16 @@ CONFIG=root
 # with --no-dbus, which runs snapper against the filesystem in front of it.
 SNAPPER=(snapper --no-dbus)
 
-echo ":: [mahadevanos] configuring snapper and grub-btrfs"
+echo ":: [mahaos] configuring snapper and grub-btrfs"
 
-mkdir -p /etc/snapper/configs /etc/default/grub-btrfs /var/lib/mahadevanos
+mkdir -p /etc/snapper/configs /etc/default/grub-btrfs /var/lib/mahaos
 
 # The Arch Wiki layout: /.snapshots must be the @snapshots subvolume, created and
 # mounted by the installer's mount module (mount.conf btrfsSubvolumes). If it is
 # missing, snapper would silently start snapshotting into @ instead, which is
 # exactly what a rollback must not do.
 if ! btrfs subvolume show /.snapshots >/dev/null 2>&1; then
-  echo ":: [mahadevanos] WARNING: /.snapshots is not a btrfs subvolume; snapshots would land inside @" >&2
+  echo ":: [mahaos] WARNING: /.snapshots is not a btrfs subvolume; snapshots would land inside @" >&2
 fi
 install -d -m 750 /.snapshots
 
@@ -40,14 +40,14 @@ install -d -m 750 /.snapshots
 # snapper create a second subvolume over the mounted one.
 #
 # The tuned configuration ships as a staged default
-# (/usr/share/mahadevanos/defaults/snapper-root) rather than as
+# (/usr/share/mahaos/defaults/snapper-root) rather than as
 # /etc/snapper/configs/root: a live snapper configuration in the ISO made
 # snap-pac's pacman hook run inside the build chroot, where snapper cannot
 # snapshot anything, and that failure kept /proc busy while mkarchiso compressed
 # the airootfs. The target gets it here, where /.snapshots is a real subvolume.
-if [[ ! -f "/etc/snapper/configs/$CONFIG" && -f /usr/share/mahadevanos/defaults/snapper-root ]]; then
-  install -Dm644 /usr/share/mahadevanos/defaults/snapper-root "/etc/snapper/configs/$CONFIG"
-  echo ":: [mahadevanos] installed the tuned snapper config for /"
+if [[ ! -f "/etc/snapper/configs/$CONFIG" && -f /usr/share/mahaos/defaults/snapper-root ]]; then
+  install -Dm644 /usr/share/mahaos/defaults/snapper-root "/etc/snapper/configs/$CONFIG"
+  echo ":: [mahaos] installed the tuned snapper config for /"
 fi
 if [[ ! -f "/etc/snapper/configs/$CONFIG" ]]; then
   "${SNAPPER[@]}" -c "$CONFIG" create-config / || true
@@ -109,7 +109,7 @@ grep -H '^SNAPPER_CONFIGS=' /etc/snapper/snapper /etc/conf.d/snapper
 # grub-btrfsd.service (EnvironmentFile). It replaces the package's commented
 # template, so the defaults that matter here are all written out.
 cat >/etc/default/grub-btrfs/config <<'EOF'
-# Managed by MahaDevan's OS (installer/postinstall/40-snapshots.sh).
+# Managed by MahaOS (installer/postinstall/40-snapshots.sh).
 #
 # Kernels live inside the Btrfs root (@/boot), so /boot is NOT a separate
 # partition: grub-btrfs must read the kernels from the snapshot itself, which is
@@ -143,7 +143,7 @@ EOF
 # abort the pacman transaction 99-cleanup.sh uses to remove the installer. The
 # last postinstall script turns it on again for the installed system.
 cat >/etc/snap-pac.ini <<'EOF'
-# Managed by MahaDevan's OS (installer/postinstall/40-snapshots.sh).
+# Managed by MahaOS (installer/postinstall/40-snapshots.sh).
 # One section per snapper configuration, named exactly like the configuration.
 # [root] is snapshotted around every pacman transaction, with snap-pac's default
 # descriptions (the command that ran, then the packages it changed).
@@ -161,18 +161,18 @@ EOF
 #   * snapper-timeline/cleanup are what enforce the retention limits (without the
 #     timers nothing is ever deleted, and the disk fills with timeline snapshots);
 #   * snapper-boot takes the boot snapshot the timeline policy expects;
-#   * mahadevanos-snapshot-guard protects the newest snapshot before cleanup runs.
+#   * mahaos-snapshot-guard protects the newest snapshot before cleanup runs.
 for unit in grub-btrfsd.service snapper-timeline.timer snapper-cleanup.timer \
-            snapper-boot.timer mahadevanos-snapshot-guard.timer; do
+            snapper-boot.timer mahaos-snapshot-guard.timer; do
   # --root=/ keeps systemctl offline: without it, systemctl in this chroot talks
   # to the LIVE system's PID 1 over the bind-mounted /run and enables the unit in
   # the wrong system (it fails for some units, e.g. snapper-cleanup.timer).
   if out=$(systemctl --root=/ enable "$unit" 2>&1); then
-    echo ":: [mahadevanos] enabled $unit"
+    echo ":: [mahaos] enabled $unit"
   else
     # stdout, not stderr: Calamares shows only the command's stdout in its error
     # dialog, and this is the line that explains the failure.
-    echo ":: [mahadevanos] ERROR: could not enable $unit: $out"
+    echo ":: [mahaos] ERROR: could not enable $unit: $out"
     exit 1
   fi
 done
@@ -181,7 +181,7 @@ done
 # created here, before the bootloader module runs grub-mkconfig, so the very first
 # GRUB menu already contains the Snapshots submenu with an entry in it.
 if ! list_out=$("${SNAPPER[@]}" -c "$CONFIG" list -t all 2>&1); then
-  echo ":: [mahadevanos] ERROR: snapper -c $CONFIG list failed: $list_out"
+  echo ":: [mahaos] ERROR: snapper -c $CONFIG list failed: $list_out"
   exit 1
 fi
 # Snapshot numbers come from the plain table: column 1 is always the number, and
@@ -193,9 +193,9 @@ snapshot_numbers() {
 if [[ -z "$(snapshot_numbers)" ]]; then
   if create_out=$("${SNAPPER[@]}" -c "$CONFIG" create --description "fresh install" \
        --cleanup-algorithm number --userdata "important=yes" 2>&1); then
-    echo ":: [mahadevanos] created the initial snapshot"
+    echo ":: [mahaos] created the initial snapshot"
   else
-    echo ":: [mahadevanos] ERROR: could not create the initial snapshot: $create_out"
+    echo ":: [mahaos] ERROR: could not create the initial snapshot: $create_out"
     exit 1
   fi
 fi
@@ -208,15 +208,15 @@ newest="$(snapshot_numbers | sort -n | tail -1 || true)"
 if [[ -n "$newest" ]]; then
   "${SNAPPER[@]}" -c "$CONFIG" modify --cleanup-algorithm number \
     --userdata important=yes "$newest" >/dev/null \
-    || echo ":: [mahadevanos] WARNING: could not mark snapshot $newest important"
-  install -d -m 755 /var/lib/mahadevanos
-  printf '%s\n' "$newest" >/var/lib/mahadevanos/snapshot-anchor
-  echo ":: [mahadevanos] snapshot $newest is the protected anchor (important=yes)"
+    || echo ":: [mahaos] WARNING: could not mark snapshot $newest important"
+  install -d -m 755 /var/lib/mahaos
+  printf '%s\n' "$newest" >/var/lib/mahaos/snapshot-anchor
+  echo ":: [mahaos] snapshot $newest is the protected anchor (important=yes)"
 else
-  echo ":: [mahadevanos] WARNING: no snapshot number found after creating the initial snapshot"
+  echo ":: [mahaos] WARNING: no snapshot number found after creating the initial snapshot"
 fi
 
-echo ":: [mahadevanos] snapshot stack configured:"
+echo ":: [mahaos] snapshot stack configured:"
 "${SNAPPER[@]}" -c "$CONFIG" list -t all || true
 
-echo ":: [mahadevanos] snapper and grub-btrfs configured"
+echo ":: [mahaos] snapper and grub-btrfs configured"

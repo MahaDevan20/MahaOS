@@ -15,7 +15,7 @@ require qemu-system-x86_64 qemu-img
 
 DISK="$BUILD_DIR/test-disk.qcow2"
 DISK_SIZE="${DISK_SIZE:-40G}"
-ISO="$(find "$OUT_DIR" -maxdepth 1 -name 'mahadevanos-*.iso' -type f | sort | tail -1)"
+ISO="$(find "$OUT_DIR" -maxdepth 1 -name 'mahaos-*.iso' -type f | sort | tail -1)"
 
 OVMF_CODE=""
 for p in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/edk2-ovmf/x64/OVMF_CODE.fd \
@@ -40,7 +40,7 @@ case "${1:-}" in
     cat <<EOF
 
 Inside the VM:
-  1. Click "Install MahaDevan's OS".
+  1. Click "Install MahaOS".
   2. Choose "Erase disk" (the only disk is a 40 GiB virtio disk — your real disks
      are not attached to this VM).
   3. Complete the installer, then power off.

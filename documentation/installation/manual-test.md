@@ -55,7 +55,7 @@ it. In the VM's firmware, confirm UEFI/OVMF is used (no legacy BIOS entry).
 
 - [ ] Reboot without the ISO reaches the GRUB menu, then SDDM
 - [ ] Login as the created user works
-- [ ] `cat /etc/os-release` shows `ID=mahadevanos`, `ID_LIKE=arch`
+- [ ] `cat /etc/os-release` shows `ID=mahaos`, `ID_LIKE=arch`
 - [ ] `id liveuser` fails: no live account survived
 - [ ] `/etc/sudoers.d/10-liveuser` does not exist
 - [ ] No autologin: `/etc/sddm.conf.d/10-live-autologin.conf` is gone

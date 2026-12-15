@@ -4,7 +4,7 @@ Status: **TESTED** on an installed QEMU disk (2026-12-06). Evidence in
 `tests/evidence/2026-12-06/`.
 
 This directory is the technical guide. The beginner page ships on every
-installed system as `/usr/share/doc/mahadevanos/recovery.md` (`mhelp recovery`).
+installed system as `/usr/share/doc/mahaos/recovery.md` (`mhelp recovery`).
 
 | Page | Read it when |
 |---|---|
@@ -49,11 +49,11 @@ from these pages, and never guess a device name.
 
 | Piece | Package | What it does |
 |---|---|---|
-| `snapper` config `root` | `mahadevanos-settings` | snapshots of `/` into `@snapshots` |
+| `snapper` config `root` | `mahaos-settings` | snapshots of `/` into `@snapshots` |
 | `snap-pac` | `snap-pac` | a pre and a post snapshot around every pacman transaction |
 | `grub-btrfs` + `grub-btrfsd.service` | `grub-btrfs` | the **Snapshots** submenu in GRUB, rewritten whenever a snapshot appears or disappears |
 | `grub-btrfs-overlayfs` mkinitcpio hook | `grub-btrfs` | boots a snapshot read-only but writable through a tmpfs overlay |
-| `mahadevanos-snapshot-guard` (+ timer) | `mahadevanos-settings` | marks the newest snapshot `important=yes` so cleanup can never delete the last known-good one |
+| `mahaos-snapshot-guard` (+ timer) | `mahaos-settings` | marks the newest snapshot `important=yes` so cleanup can never delete the last known-good one |
 | `btrfs-assistant` | `btrfs-assistant` | graphical snapshot management (`Super + D` → "btrfs") |
 
 GRUB shows `linux` first (entry 0), `linux-lts` next (entry 3: entry 0 is the
@@ -74,7 +74,7 @@ fill up:
 - `SPACE_LIMIT=0.5` and `FREE_LIMIT=0.2`: cleanup starts deleting older snapshots
   when snapshots exceed half the filesystem or free space falls below 20 %.
 
-The last known-good snapshot is exempt: `mahadevanos-snapshot-guard.timer` (boot
+The last known-good snapshot is exempt: `mahaos-snapshot-guard.timer` (boot
 + hourly, i.e. before snapper's own hourly cleanup) marks the newest snapshot
 `important=yes` with cleanup algorithm `number`, and releases the previous anchor.
 Important snapshots are never removed by the number algorithm, and the timeline

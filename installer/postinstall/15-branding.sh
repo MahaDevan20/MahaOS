@@ -2,17 +2,17 @@
 # Runs inside the target chroot, before the bootloader module runs grub-mkconfig.
 # Applies the branding defaults that no package may own directly: /etc/default/grub
 # belongs to grub, /etc/ufw/* and /etc/default/ufw to ufw, and /etc/os-release to
-# filesystem. They ship in /usr/share/mahadevanos/defaults instead.
+# filesystem. They ship in /usr/share/mahaos/defaults instead.
 set -euo pipefail
 
 export LC_ALL=C
 
-defaults=/usr/share/mahadevanos/defaults
+defaults=/usr/share/mahaos/defaults
 
-echo ":: [mahadevanos] applying branding defaults"
+echo ":: [mahaos] applying branding defaults"
 
 if [[ ! -d "$defaults" ]]; then
-  echo ":: [mahadevanos] WARNING: $defaults missing; skipping branding defaults" >&2
+  echo ":: [mahaos] WARNING: $defaults missing; skipping branding defaults" >&2
   exit 0
 fi
 
@@ -35,4 +35,4 @@ if [[ -f "$defaults/ufw.conf" ]]; then
   install -Dm644 "$defaults/ufw.conf" /etc/ufw/ufw.conf
 fi
 
-echo ":: [mahadevanos] branding defaults applied"
+echo ":: [mahaos] branding defaults applied"

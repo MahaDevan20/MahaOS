@@ -1,9 +1,9 @@
 # Snapshots and going back in time
 
-MahaDevan's OS keeps copies of your system, so a bad update is not a disaster.
+MahaOS keeps copies of your system, so a bad update is not a disaster.
 This page is the short, beginner version; the full technical guide is in
 `documentation/recovery/` and is also installed on your computer under
-`/usr/share/doc/mahadevanos/`.
+`/usr/share/doc/mahaos/`.
 
 ## What a snapshot is (and is not)
 
@@ -63,7 +63,7 @@ runs as root through a polkit prompt, so it asks for your password.
 ## GRUB is broken: repair from the live USB
 
 If the machine powers on to the firmware or to a `grub rescue>` prompt, boot the
-MahaDevan's OS USB and run the steps in `documentation/recovery/repair-grub.md`.
+MahaOS USB and run the steps in `documentation/recovery/repair-grub.md`.
 The installer is not needed; the same subvolume names (`@`, `@home`, `@log`,
 `@cache`, `@snapshots`) are used there.
 

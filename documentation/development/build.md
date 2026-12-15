@@ -1,4 +1,4 @@
-# Building MahaDevan's OS
+# Building MahaOS
 
 ## Prerequisites
 
@@ -23,7 +23,7 @@ the pinned Arch Linux Archive date in `iso/profile/PINNED_DATE`, using
 
 This packages `packaging/*/SOURCES` into a tarball per package, builds each in a
 clean chroot (`extra-x86_64-build`), copies the result to `repo/x86_64/` and runs
-`repo-add` to create `mahadevanos-local.db.tar.zst`.
+`repo-add` to create `mahaos-local.db.tar.zst`.
 
 Review before building: the script prints each PKGBUILD's `pkgname/pkgver/source`
 lines. Nothing here should download at build time — the packages are local
@@ -42,10 +42,10 @@ What the script does, in order:
 3. Rewrites the local repo `Server` line to this checkout's absolute path and
    substitutes `@PINNED_DATE@` in `pacman.conf` with the date from `PINNED_DATE`
    (pacman expands only `$repo` and `$arch`, so the date has to be literal).
-4. Resolves `@ISO_LABEL@` everywhere in the working profile to `MAHADEVANOS_YYYYMM`
+4. Resolves `@ISO_LABEL@` everywhere in the working profile to `MAHAOS_YYYYMM`
    and refuses to continue if any placeholder is left behind.
 5. Runs `sudo mkarchiso -v -w build/work -o out build/profile`.
-6. Writes `out/mahadevanos-<date>-x86_64.iso.manifest.txt` from the built airootfs,
+6. Writes `out/mahaos-<date>-x86_64.iso.manifest.txt` from the built airootfs,
    then runs `iso/checks/check-repo-origins.sh` on it.
 7. Writes the `.sha256`.
 
@@ -69,9 +69,9 @@ which cannot be automated.
 ## 4. Output
 
 ```
-out/mahadevanos-<date>-x86_64.iso
-out/mahadevanos-<date>-x86_64.iso.sha256
-out/mahadevanos-<date>-x86_64.iso.manifest.txt
+out/mahaos-<date>-x86_64.iso
+out/mahaos-<date>-x86_64.iso.sha256
+out/mahaos-<date>-x86_64.iso.manifest.txt
 out/build.log
 out/test-boot.log, out/test-boot.png
 ```
@@ -82,7 +82,7 @@ Target size is 3–5 GB. Do not remove firmware to hit a number.
 
 - **`mkarchiso: command not found`** → `sudo pacman -S archiso`.
 - **repo-origin check fails** → a package came from a host repository. The build
-  `pacman.conf` must list Arch + `mahadevanos-local` only.
+  `pacman.conf` must list Arch + `mahaos-local` only.
 - **`package not found` during the build** → the pinned archive date may predate a
   package, or a name in `iso/packages/*.txt` is wrong. Fix the name, or move
   `PINNED_DATE` forward.

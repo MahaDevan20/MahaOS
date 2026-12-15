@@ -36,18 +36,18 @@ fi
 
 echo "=== every QML file is installed by the package"
 for f in "${shell_files[@]}"; do
-  grep -q 'configs/quickshell/"\*\.qml' packaging/mahadevanos-settings/PKGBUILD ||
+  grep -q 'configs/quickshell/"\*\.qml' packaging/mahaos-settings/PKGBUILD ||
     { bad "the PKGBUILD does not install the .qml files"; break; }
 done
 [[ -f configs/quickshell/shell.qml ]] && ok "shell.qml exists" || bad "shell.qml is missing"
-grep -q 'Theme.js' packaging/mahadevanos-settings/PKGBUILD \
+grep -q 'Theme.js' packaging/mahaos-settings/PKGBUILD \
   && ok "Theme.js is installed" || bad "Theme.js is not installed"
-grep -q 'usr/share/mahadevanos/quickshell' packaging/mahadevanos-settings/PKGBUILD \
-  && ok "the shell lands in /usr/share/mahadevanos/quickshell" \
+grep -q 'usr/share/mahaos/quickshell' packaging/mahaos-settings/PKGBUILD \
+  && ok "the shell lands in /usr/share/mahaos/quickshell" \
   || bad "the shell install path is missing from the PKGBUILD"
 
 echo "=== the session starts the shell"
-grep -q 'qs -p /usr/share/mahadevanos/quickshell/shell.qml' configs/hypr/modules/60-autostart.lua \
+grep -q 'qs -p /usr/share/mahaos/quickshell/shell.qml' configs/hypr/modules/60-autostart.lua \
   && ok "autostart starts MahaShell" || bad "autostart does not start the shell"
 grep -q 'mahashell' configs/hypr/modules/50-binds.lua \
   && ok "the keybinds go through the shell IPC target" || bad "no keybind talks to the shell"
@@ -86,10 +86,10 @@ binds=$(grep -cE '^[[:space:]]*hl\.bind\(' configs/hypr/modules/50-binds.lua)
 (( binds > 0 )) && ok "$binds binds in 50-binds.lua" || bad "no binds in 50-binds.lua"
 
 echo "=== the safe fallback exists"
-[[ -x scripts/mahadevanos-reset-hyprland ]] \
-  && ok "mahadevanos-reset-hyprland is executable" \
-  || bad "scripts/mahadevanos-reset-hyprland is missing or not executable"
-grep -q 'mahadevanos-reset-hyprland' packaging/mahadevanos-settings/PKGBUILD \
+[[ -x scripts/mahaos-reset-hyprland ]] \
+  && ok "mahaos-reset-hyprland is executable" \
+  || bad "scripts/mahaos-reset-hyprland is missing or not executable"
+grep -q 'mahaos-reset-hyprland' packaging/mahaos-settings/PKGBUILD \
   && ok "the repair script is packaged" || bad "the repair script is not packaged"
 grep -q 'SHIFT + ALT + R' configs/hypr/modules/50-binds.lua \
   && ok "a keybind opens the repair script" || bad "no keybind for the repair script"
@@ -113,9 +113,9 @@ grep -q 'Theme-API=2.0' configs/sddm/theme/metadata.desktop \
   && ok "the theme declares Theme-API=2.0" || bad "the theme has no Theme-API"
 grep -q 'sddm.login' configs/sddm/theme/Main.qml \
   && ok "the theme logs in" || bad "the theme never calls sddm.login"
-grep -q '^Current=mahadevanos' configs/sddm/10-mahadevanos.conf \
+grep -q '^Current=mahaos' configs/sddm/10-mahaos.conf \
   && ok "SDDM selects the theme" || bad "SDDM still selects another theme"
-grep -q 'usr/share/sddm/themes/mahadevanos' packaging/mahadevanos-branding/PKGBUILD \
+grep -q 'usr/share/sddm/themes/mahaos' packaging/mahaos-branding/PKGBUILD \
   && ok "the theme is packaged" || bad "the theme is not packaged"
 
 echo "=== the ISO carries the shell packages"
@@ -123,8 +123,8 @@ for p in quickshell cliphist hyprlock wf-recorder plymouth; do
   grep -qx "$p" iso/packages/desktop.txt \
     && ok "$p is in iso/packages/desktop.txt" || bad "$p is not in the ISO package list"
 done
-grep -q "'quickshell'" packaging/mahadevanos-settings/PKGBUILD \
-  && ok "mahadevanos-settings depends on quickshell" || bad "the dependency is missing"
+grep -q "'quickshell'" packaging/mahaos-settings/PKGBUILD \
+  && ok "mahaos-settings depends on quickshell" || bad "the dependency is missing"
 
 echo "=== Dolphin is configured the way the spec asks"
 grep -q '^ShowTerminalPanel=true' configs/dolphin/dolphinrc \
@@ -140,21 +140,21 @@ done
  echo "=== Plymouth is enabled on the installed system"
 grep -q 'plymouth' installer/postinstall/10-mkinitcpio.sh \
   && ok "the mkinitcpio hook is installed" || bad "the plymouth hook is missing"
-grep -q 'plymouth-set-default-theme mahadevanos' installer/postinstall/10-mkinitcpio.sh \
+grep -q 'plymouth-set-default-theme mahaos' installer/postinstall/10-mkinitcpio.sh \
   && ok "the branded theme is selected" || bad "the theme is never selected"
 grep -q 'splash' installer/calamares/modules/grubcfg.conf \
   && ok "the installed cmdline asks for the splash" || bad "the cmdline has no splash"
 
 echo "=== the beginner guide knows the desktop"
 [[ -f learning/desktop.md ]] && ok "learning/desktop.md exists" || bad "learning/desktop.md is missing"
-if MAHADEVANOS_DOCS="$ROOT/learning" bash learning/mhelp desktop >/tmp/mhelp-desktop.txt 2>&1; then
+if MAHAOS_DOCS="$ROOT/learning" bash learning/mhelp desktop >/tmp/mhelp-desktop.txt 2>&1; then
   ok "mhelp desktop prints the guide"
   grep -q 'Quick Settings' /tmp/mhelp-desktop.txt \
     && ok "the guide explains Quick Settings" || bad "the guide does not mention Quick Settings"
 else
   bad "mhelp desktop failed"
 fi
-grep -q 'desktop' packaging/mahadevanos-learning/PKGBUILD \
+grep -q 'desktop' packaging/mahaos-learning/PKGBUILD \
   && ok "the guide is packaged" || bad "the guide is not packaged"
 
 echo

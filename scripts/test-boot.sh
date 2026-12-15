@@ -37,7 +37,7 @@ esac
 
 require qemu-system-x86_64 python3 tesseract
 
-ISO="$(find "$OUT_DIR" -maxdepth 1 -name 'mahadevanos-*.iso' -type f | sort | tail -1)"
+ISO="$(find "$OUT_DIR" -maxdepth 1 -name 'mahaos-*.iso' -type f | sort | tail -1)"
 [[ -n "${ISO:-}" ]] || die "no ISO in $OUT_DIR; run scripts/build-iso.sh first"
 
 OVMF_CODE=""

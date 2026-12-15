@@ -14,7 +14,7 @@ serial + monitor sockets, `usb-tablet` for a real absolute pointer) and exposes
 one subcommand per action, so a step can be inspected without restarting the VM:
 
 ```bash
-tests/desktop/qemu-shell.py boot            # newest out/mahadevanos-*.iso, log in
+tests/desktop/qemu-shell.py boot            # newest out/mahaos-*.iso, log in
 tests/desktop/qemu-shell.py cmd "hyprctl layers"   # run something in the session
 tests/desktop/qemu-shell.py shot 01-panel   # screendump -> tests/evidence/<date>/m4/
 tests/desktop/qemu-shell.py click 1225 63   # pointer + real QEMU button events
@@ -26,7 +26,7 @@ tests/desktop/qemu-shell.py stop
 
 Notes that cost time to learn:
 
-* `qs ipc call` needs `-p /usr/share/mahadevanos/quickshell/shell.qml`; without it
+* `qs ipc call` needs `-p /usr/share/mahaos/quickshell/shell.qml`; without it
   the CLI cannot find the instance.
 * The bar is a layer-shell surface: `hyprctl layers` lists it as
   `mahashell-bar`, `hyprctl clients` does not.

@@ -137,6 +137,10 @@ if [[ -x "$TARGET/usr/bin/bash" && -f "$TARGET/etc/os-release" ]]; then
   ok "unpackfs copied the system: $files paths, ${du_mib} MiB"
   (( files > 1000 )) || fail "only $files paths in the target: unpackfs copied almost nothing"
   (( du_mib > 500 )) || fail "only ${du_mib} MiB in the target: unpackfs copied almost nothing"
+  grep -qx 'NAME="MahaOS"' "$TARGET/etc/os-release" && ok "target os-release NAME is MahaOS" || fail "target os-release NAME is not MahaOS"
+  grep -qx 'PRETTY_NAME="MahaOS"' "$TARGET/etc/os-release" && ok "target os-release PRETTY_NAME is MahaOS" || fail "target os-release PRETTY_NAME is not MahaOS"
+  grep -qx 'ID=mahaos' "$TARGET/etc/os-release" && ok "target os-release ID is mahaos" || fail "target os-release ID is not mahaos"
+  grep -qx 'ID_LIKE=arch' "$TARGET/etc/os-release" && ok "target os-release ID_LIKE is arch" || fail "target os-release ID_LIKE is not arch"
 else
   fail "$TARGET/usr/bin/bash or /etc/os-release missing: nothing was unpacked"
 fi
@@ -160,6 +164,8 @@ grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' "$TARGET/etc/default/grub" 2>/dev/null \
 [[ -s "$TARGET/boot/grub/grub.cfg" ]] && ok "bootloader wrote grub.cfg" || fail "no /boot/grub/grub.cfg in the target"
 grep -q 'vmlinuz-linux' "$TARGET/boot/grub/grub.cfg" 2>/dev/null \
   && ok "grub.cfg references vmlinuz-linux" || fail "grub.cfg has no vmlinuz-linux entry"
+grep -q "menuentry 'MahaOS" "$TARGET/boot/grub/grub.cfg" 2>/dev/null \
+  && ok "GRUB menu title uses MahaOS" || fail "GRUB menu title does not use MahaOS"
 
 # The installed-disk boot test selects its entry by index (GRUB_DOWN): 0 is the
 # regular kernel and 3 is linux-lts when GRUB_DISABLE_SUBMENU=y and recovery
@@ -185,7 +191,7 @@ done < <(grep -E "^[[:space:]]*menuentry[[:space:]]+['\"]" "$TARGET/boot/grub/gr
 echo "grub entry index: linux=${linux_index:-?} linux-lts=${lts_index:-?}"
 [[ "$linux_index" == "0" ]] || fail "the first GRUB entry is not the regular linux kernel (index ${linux_index:-none})"
 [[ "$lts_index" == "3" ]] || fail "linux-lts is at index ${lts_index:-none}, but the boot test uses 3; set GRUB_LTS_INDEX"
-for p in boot/efi/EFI/mahadevanos/grubx64.efi boot/efi/EFI/BOOT/BOOTX64.EFI \
+for p in boot/efi/EFI/mahaos/grubx64.efi boot/efi/EFI/BOOT/BOOTX64.EFI \
          boot/vmlinuz-linux boot/vmlinuz-linux-lts \
          boot/initramfs-linux.img boot/initramfs-linux-lts.img usr/lib/locale/locale-archive; do
   check_file "$p"
@@ -275,13 +281,13 @@ for unit in multi-user.target.wants/grub-btrfsd.service \
             timers.target.wants/snapper-timeline.timer \
             timers.target.wants/snapper-cleanup.timer \
             timers.target.wants/snapper-boot.timer \
-            timers.target.wants/mahadevanos-snapshot-guard.timer; do
+            timers.target.wants/mahaos-snapshot-guard.timer; do
   check_link "etc/systemd/system/$unit"
 done
-check_file usr/bin/mahadevanos-snapshot-guard
+check_file usr/bin/mahaos-snapshot-guard
 check_file usr/bin/btrfs-assistant
 check_file usr/share/applications/btrfs-assistant.desktop
-check_file usr/share/doc/mahadevanos/recovery.md
+check_file usr/share/doc/mahaos/recovery.md
 if recovery_out="$(chroot "$TARGET" /usr/bin/mhelp recovery 2>&1)"; then
   grep -q 'snapper' <<<"$recovery_out" && ok "mhelp recovery works in the target" \
     || fail "mhelp recovery printed nothing"
@@ -373,13 +379,13 @@ fi
 
 echo "--- learning material in the installed target (packages, not loose files)"
 for doc in commands shortcuts network; do
-  f="$TARGET/usr/share/doc/mahadevanos/$doc.md"
-  if [[ -s "$f" ]]; then ok "target has $(basename "$f") ($(wc -c <"$f") bytes)"; else fail "target lacks /usr/share/doc/mahadevanos/$doc.md"; fi
+  f="$TARGET/usr/share/doc/mahaos/$doc.md"
+  if [[ -s "$f" ]]; then ok "target has $(basename "$f") ($(wc -c <"$f") bytes)"; else fail "target lacks /usr/share/doc/mahaos/$doc.md"; fi
 done
 [[ -x "$TARGET/usr/bin/mhelp" ]] && ok "target has /usr/bin/mhelp" || fail "target lacks mhelp"
 [[ -s "$TARGET/etc/skel/practice/README.md" ]] && ok "target has /etc/skel/practice" || fail "target lacks /etc/skel/practice"
-[[ -f "$TARGET/etc/profile.d/10-mahadevanos-hint.sh" ]] && ok "target has the terminal hint" || fail "target lacks the terminal hint"
-for entry in mahadevanos-shortcuts mahadevanos-help; do
+[[ -f "$TARGET/etc/profile.d/10-mahaos-hint.sh" ]] && ok "target has the terminal hint" || fail "target lacks the terminal hint"
+for entry in mahaos-shortcuts mahaos-help; do
   [[ -f "$TARGET/usr/share/applications/$entry.desktop" ]] \
     && ok "target has $entry.desktop" || fail "target lacks $entry.desktop"
 done
@@ -397,15 +403,15 @@ else
   fail "the shipped Hyprland config has no Super + Q bind"
 fi
 # M4: the panel must be launched from the packaged shell, not a live-ISO path.
-if grep -qE 'qs -p /usr/share/mahadevanos/quickshell/shell\.qml' "$hyprcfg"; then
-  ok "autostart launches MahaShell from /usr/share/mahadevanos/quickshell"
+if grep -qE 'qs -p /usr/share/mahaos/quickshell/shell\.qml' "$hyprcfg"; then
+  ok "autostart launches MahaShell from /usr/share/mahaos/quickshell"
 else
   fail "autostart does not launch the packaged MahaShell"
 fi
 rm -f "$hyprcfg"
 # M4 desktop surface that must be in the image, not only in the live session.
-for m4file in usr/share/mahadevanos/quickshell/shell.qml \
-              usr/share/sddm/themes/mahadevanos/Main.qml; do
+for m4file in usr/share/mahaos/quickshell/shell.qml \
+              usr/share/sddm/themes/mahaos/Main.qml; do
   [[ -s "$TARGET/$m4file" ]] && ok "target has $m4file" \
     || fail "target lacks $m4file"
 done
@@ -420,8 +426,8 @@ else
 fi
 # M4 boot branding: the GRUB theme lives under /boot, which mkarchiso empties
 # before building the squashfs, so it must be restored by postinstall.
-for f in boot/grub/themes/mahadevanos/theme.txt \
-         boot/grub/themes/mahadevanos/background.png; do
+for f in boot/grub/themes/mahaos/theme.txt \
+         boot/grub/themes/mahaos/background.png; do
   [[ -s "$TARGET/$f" ]] && ok "target has $f" || fail "target lacks $f: GRUB falls back to plain menu"
 done
 if grep -qs 'gfxterm' "$TARGET/etc/default/grub"; then
@@ -435,8 +441,8 @@ else
   fail "target lacks plymouth.ignore-serial-consoles: the splash would go to ttyS0"
 fi
 if [[ -x "$TARGET/usr/bin/dolphin" ]]; then ok "dolphin is still installed in the target"; else fail "dolphin is missing from the target"; fi
-for hook in usr/share/libalpm/hooks/95-mahadevanos-padboot.hook \
-            usr/lib/initcpio/post/50-mahadevanos-padboot.sh; do
+for hook in usr/share/libalpm/hooks/95-mahaos-padboot.hook \
+            usr/lib/initcpio/post/50-mahaos-padboot.sh; do
   [[ -e "$TARGET/$hook" ]] && ok "target has $hook" || fail "target lacks $hook"
 done
 # mhelp and man must work inside the installed system, with no network at all.
@@ -482,7 +488,7 @@ else
 fi
 
 echo "--- live-only artefacts must be gone"
-for p in etc/calamares usr/bin/calamares usr/local/bin/mahadevanos-installer; do
+for p in etc/calamares usr/bin/calamares usr/local/bin/mahaos-installer; do
   [[ -e "$TARGET/$p" ]] && fail "$p is still present in the target" || ok "no $p in the target"
 done
 

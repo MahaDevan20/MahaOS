@@ -8,7 +8,7 @@
 # Run on the installed disk, booted from the Snapshots submenu
 # (scripts/test-install-auto.sh --snapshot-boot). Phase A
 # (tests/install/snapshots-check.sh) deleted /usr/bin/kitty and left
-# /etc/mahadevanos-snapshot-broken behind, so this boot has to disagree with the
+# /etc/mahaos-snapshot-broken behind, so this boot has to disagree with the
 # disk and agree with the snapshot:
 #
 #   1. / is an overlay over the snapshot subvolume named on the kernel command
@@ -49,8 +49,8 @@ run_root() { # run_root <command...>
   fi
 }
 
-DISK="${MAHADEVANOS_TEST_DISK:-/dev/vda2}"
-ESP="${MAHADEVANOS_TEST_ESP:-/dev/vda1}"
+DISK="${MAHAOS_TEST_DISK:-/dev/vda2}"
+ESP="${MAHAOS_TEST_ESP:-/dev/vda1}"
 
 echo "=== booted from the Snapshots submenu"
 cat /proc/cmdline | tr ' ' '\n' | grep -E '^(root|rootflags)=' || true
@@ -93,16 +93,16 @@ if [[ -x /usr/bin/kitty ]] || command -v kitty >/dev/null 2>&1; then
 else
   fail "kitty is missing, so this root is not the snapshot that had it"
 fi
-if [[ -e /etc/mahadevanos-snapshot-broken ]]; then
-  fail "/etc/mahadevanos-snapshot-broken exists: this is the broken root, not the snapshot"
+if [[ -e /etc/mahaos-snapshot-broken ]]; then
+  fail "/etc/mahaos-snapshot-broken exists: this is the broken root, not the snapshot"
 else
   ok "the break marker is absent, as it should be in a snapshot from before the break"
 fi
 # A write to / must not reach the snapshot, but must work.
-if run_root sh -c 'echo overlay-write-test > /etc/.mahadevanos-overlay-test' 2>/dev/null \
-   && [[ -f /etc/.mahadevanos-overlay-test ]]; then
+if run_root sh -c 'echo overlay-write-test > /etc/.mahaos-overlay-test' 2>/dev/null \
+   && [[ -f /etc/.mahaos-overlay-test ]]; then
   ok "the overlay accepts writes to the root filesystem"
-  run_root rm -f /etc/.mahadevanos-overlay-test
+  run_root rm -f /etc/.mahaos-overlay-test
 else
   fail "the root filesystem is not writable: the overlay upper layer is missing"
 fi
@@ -203,7 +203,7 @@ done
 echo "=== the restored tree is the good state"
 run_root test -x "$TGT/usr/bin/kitty" && ok "the restored tree has /usr/bin/kitty back" \
   || fail "the restored tree still lacks kitty"
-run_root test -e "$TGT/etc/mahadevanos-snapshot-broken" \
+run_root test -e "$TGT/etc/mahaos-snapshot-broken" \
   && fail "the break marker survived the rollback" \
   || ok "the break marker is gone from the restored tree"
 for k in linux linux-lts; do

@@ -5,7 +5,7 @@ import "Theme.js" as Theme
 
 // Wallpaper picker: lists the shipped wallpapers and the user's own pictures,
 // sets the chosen one with swaybg (the same tool the session starts with) and
-// remembers it in ~/.config/mahadevanos/wallpaper so the next login uses it.
+// remembers it in ~/.config/mahaos/wallpaper so the next login uses it.
 PanelWindow {
     id: win
 
@@ -30,8 +30,8 @@ PanelWindow {
     // the picker claim "no wallpapers found" while they were all there.
     function refresh() {
         scan.read(["sh", "-c",
-            "echo \"CURRENT:$(cat \"$HOME/.config/mahadevanos/wallpaper\" 2>/dev/null)\"; " +
-            "{ ls -1 /usr/share/backgrounds/mahadevanos/*.png /usr/share/backgrounds/mahadevanos/*.jpg; " +
+            "echo \"CURRENT:$(cat \"$HOME/.config/mahaos/wallpaper\" 2>/dev/null)\"; " +
+            "{ ls -1 /usr/share/backgrounds/mahaos/*.png /usr/share/backgrounds/mahaos/*.jpg; " +
             "  ls -1 \"$HOME/Pictures/wallpapers\"/*.png \"$HOME/Pictures/wallpapers\"/*.jpg \"$HOME/Pictures\"/*.png \"$HOME/Pictures\"/*.jpg; " +
             "} 2>/dev/null"])
     }
@@ -61,8 +61,8 @@ PanelWindow {
 
     function choose(path) {
         setter.run(["sh", "-c",
-            "mkdir -p \"$HOME/.config/mahadevanos\"; " +
-            "printf '%s\\n' \"" + path + "\" > \"$HOME/.config/mahadevanos/wallpaper\"; " +
+            "mkdir -p \"$HOME/.config/mahaos\"; " +
+            "printf '%s\\n' \"" + path + "\" > \"$HOME/.config/mahaos/wallpaper\"; " +
             "pkill -x swaybg 2>/dev/null; " +
             "nohup swaybg -i \"" + path + "\" -m fill >/dev/null 2>&1 &"])
         win.current = path
@@ -150,7 +150,7 @@ PanelWindow {
 
             Text {
                 visible: win.files.length === 0
-                text: "No wallpapers found in /usr/share/backgrounds/mahadevanos or ~/Pictures."
+                text: "No wallpapers found in /usr/share/backgrounds/mahaos or ~/Pictures."
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 12

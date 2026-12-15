@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the packages that are not in the official Arch repos (calamares, ckbcomp,
-# mahadevanos-branding, mahadevanos-settings, calamares-config) into repo/x86_64/
+# mahaos-branding, mahaos-settings, calamares-config) into repo/x86_64/
 # using devtools clean chroots. Never builds as root.
 #
 # Local dependencies: a clean chroot only knows the official Arch mirrors, so a
@@ -27,9 +27,9 @@ if [[ $EUID -eq 0 ]]; then
   # The normal path is "run as your user, devtools elevates itself". A host that
   # cannot prompt for a password (unattended build) can opt in explicitly; the
   # packages are still compiled by makepkg inside the clean chroot.
-  [[ "${MAHADEVANOS_ALLOW_ROOT:-0}" == "1" ]] ||
-    die "do not run this as root; devtools elevates via sudo itself (set MAHADEVANOS_ALLOW_ROOT=1 to override)"
-  warn "running as root because MAHADEVANOS_ALLOW_ROOT=1"
+  [[ "${MAHAOS_ALLOW_ROOT:-0}" == "1" ]] ||
+    die "do not run this as root; devtools elevates via sudo itself (set MAHAOS_ALLOW_ROOT=1 to override)"
+  warn "running as root because MAHAOS_ALLOW_ROOT=1"
 fi
 require makepkg repo-add
 
@@ -58,7 +58,7 @@ for arg in "$@"; do
 done
 
 mkdir -p "$REPO_DIR/x86_64" "$LOG_DIR"
-REPO_DB="$REPO_DIR/x86_64/mahadevanos-local.db.tar.zst"
+REPO_DB="$REPO_DIR/x86_64/mahaos-local.db.tar.zst"
 
 # The package files that belong in the repository: *.pkg.tar.zst only, so
 # makepkg's *-namcap.log and *-package.log files can never be picked up by the
@@ -119,7 +119,7 @@ for dir in "${pkgs[@]}"; do
   # Inject the dependencies of ours that are already in the repository, so the
   # clean chroot can satisfy them without touching any pacman configuration.
   # makepkg refuses to run as root, and this script may itself be elevated
-  # (MAHADEVANOS_ALLOW_ROOT=1). Reading the srcinfo as the build user is what
+  # (MAHAOS_ALLOW_ROOT=1). Reading the srcinfo as the build user is what
   # keeps the local-dependency injection working in that case: without it the
   # dependency list comes back empty and a package that depends on another of
   # ours fails in the chroot with "target not found".
@@ -172,7 +172,7 @@ log "rebuilding local repository database from the shipped packages"
 # Regenerate instead of updating, so the database lists exactly the packages that
 # ship and a stale entry (for example a debug package from an earlier run) cannot
 # survive in it.
-rm -f "$REPO_DIR"/x86_64/mahadevanos-local.db* "$REPO_DIR"/x86_64/mahadevanos-local.files*
+rm -f "$REPO_DIR"/x86_64/mahaos-local.db* "$REPO_DIR"/x86_64/mahaos-local.files*
 mapfile -t repo_pkgs < <(repo_package_files)
 (( ${#repo_pkgs[@]} )) || die "no packages in $REPO_DIR/x86_64; nothing to add"
 repo-add --remove --quiet "$REPO_DB" "${repo_pkgs[@]}" 2>&1 | tee -a "$LOG_DIR/repo-add.log"
@@ -187,9 +187,9 @@ find "$REPO_DIR/x86_64" -maxdepth 1 -type f -name '*.pkg.tar.zst' -printf '  %f\
 tmpdb="$BUILD_DIR/pacman-db"
 rm -rf "$tmpdb"
 mkdir -p "$tmpdb/sync"
-ln -sf "$REPO_DB" "$tmpdb/sync/mahadevanos-local.db"
-printf '[options]\nArchitecture = x86_64\nSigLevel = Never\n\n[mahadevanos-local]\nServer = file://%s/x86_64\n' \
+ln -sf "$REPO_DB" "$tmpdb/sync/mahaos-local.db"
+printf '[options]\nArchitecture = x86_64\nSigLevel = Never\n\n[mahaos-local]\nServer = file://%s/x86_64\n' \
   "$REPO_DIR" >"$tmpdb/pacman.conf"
-log "pacman -Sl mahadevanos-local (from $REPO_DB):"
-pacman -Sl --config "$tmpdb/pacman.conf" --dbpath "$tmpdb" mahadevanos-local ||
+log "pacman -Sl mahaos-local (from $REPO_DB):"
+pacman -Sl --config "$tmpdb/pacman.conf" --dbpath "$tmpdb" mahaos-local ||
   warn "could not read the generated database with pacman -Sl"

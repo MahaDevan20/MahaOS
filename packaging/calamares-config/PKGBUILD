@@ -1,10 +1,10 @@
 # Maintainer: MahaDevan
 # Calamares configuration and post-install scripts. Live-only: removed from the
-# target by /usr/share/mahadevanos/postinstall/99-cleanup.sh.
+# target by /usr/share/mahaos/postinstall/99-cleanup.sh.
 pkgname=calamares-config
 pkgver=0.1.0
 pkgrel=13
-pkgdesc="Calamares offline installer configuration for MahaDevan's OS"
+pkgdesc="Calamares offline installer configuration for MahaOS"
 arch=('any')
 url="https://github.com/mahadevan"
 license=('MIT')
@@ -25,17 +25,17 @@ package() {
   install -m644 "$srcdir/installer/calamares/settings.conf" "$pkgdir/etc/calamares/settings.conf"
   install -m644 "$srcdir/installer/calamares/modules/"*.conf "$pkgdir/etc/calamares/modules/"
 
-  install -d "$pkgdir/usr/share/calamares/branding/mahadevanos"
-  install -m644 "$srcdir/installer/calamares/branding/mahadevanos/"* \
-    "$pkgdir/usr/share/calamares/branding/mahadevanos/"
+  install -d "$pkgdir/usr/share/calamares/branding/mahaos"
+  install -m644 "$srcdir/installer/calamares/branding/mahaos/"* \
+    "$pkgdir/usr/share/calamares/branding/mahaos/"
 
   # Pre-unpackfs guard, run from the live system by the `preflight`
   # shellprocess instance (dontChroot: true).
-  install -d "$pkgdir/usr/share/mahadevanos/calamares"
+  install -d "$pkgdir/usr/share/mahaos/calamares"
   install -m755 "$srcdir/installer/calamares/check-root-mount.sh" \
-    "$pkgdir/usr/share/mahadevanos/calamares/"
+    "$pkgdir/usr/share/mahaos/calamares/"
 
-  install -d "$pkgdir/usr/share/mahadevanos/postinstall"
+  install -d "$pkgdir/usr/share/mahaos/postinstall"
   install -m755 "$srcdir/installer/postinstall/"*.sh \
-    "$pkgdir/usr/share/mahadevanos/postinstall/"
+    "$pkgdir/usr/share/mahaos/postinstall/"
 }

@@ -17,5 +17,5 @@
   <circle cx="128" cy="168" r="16" fill="#23ebd1"/>
   <circle cx="384" cy="168" r="16" fill="#23ebd1"/>
   <text x="256" y="432" text-anchor="middle" font-family="DejaVu Sans, sans-serif"
-        font-size="34" letter-spacing="3" fill="#c7d1db">MAHADEVAN OS</text>
+        font-size="34" letter-spacing="3" fill="#c7d1db">MAHAOS</text>
 </svg>

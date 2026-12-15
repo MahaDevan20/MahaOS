@@ -57,13 +57,13 @@ aligned_report() {
 }
 
 echo "=== the alignment package is installed"
-[[ -x /usr/bin/mahadevanos-padboot ]] && ok "mahadevanos-padboot present" || fail "mahadevanos-padboot missing"
-[[ -f /usr/share/libalpm/hooks/95-mahadevanos-padboot.hook ]] && ok "pacman hook present" || fail "pacman hook missing"
-[[ -x /usr/lib/initcpio/post/50-mahadevanos-padboot.sh ]] && ok "mkinitcpio post hook present" || fail "mkinitcpio post hook missing"
-if pacman -Q mahadevanos-bootpad >/dev/null 2>&1; then
-  ok "package: $(pacman -Q mahadevanos-bootpad)"
+[[ -x /usr/bin/mahaos-padboot ]] && ok "mahaos-padboot present" || fail "mahaos-padboot missing"
+[[ -f /usr/share/libalpm/hooks/95-mahaos-padboot.hook ]] && ok "pacman hook present" || fail "pacman hook missing"
+[[ -x /usr/lib/initcpio/post/50-mahaos-padboot.sh ]] && ok "mkinitcpio post hook present" || fail "mkinitcpio post hook missing"
+if pacman -Q mahaos-bootpad >/dev/null 2>&1; then
+  ok "package: $(pacman -Q mahaos-bootpad)"
 else
-  fail "mahadevanos-bootpad is not installed"
+  fail "mahaos-bootpad is not installed"
 fi
 
 echo "=== before"
@@ -92,7 +92,7 @@ else
   fail "mkinitcpio -P failed"
   tail -20 "$mklog"
 fi
-if grep -q '50-mahadevanos-padboot.sh' "$mklog"; then
+if grep -q '50-mahaos-padboot.sh' "$mklog"; then
   ok "mkinitcpio ran the post hook: $(grep -m1 'Running post hook' "$mklog")"
 else
   fail "the mkinitcpio post hook never ran"
@@ -140,10 +140,10 @@ else
 fi
 
 echo "=== step 3: a manual run of the padder is a no-op"
-if run_root /usr/bin/mahadevanos-padboot -q; then
-  ok "mahadevanos-padboot -q exits 0 on an aligned /boot"
+if run_root /usr/bin/mahaos-padboot -q; then
+  ok "mahaos-padboot -q exits 0 on an aligned /boot"
 else
-  fail "mahadevanos-padboot -q failed on an aligned /boot"
+  fail "mahaos-padboot -q failed on an aligned /boot"
 fi
 
 echo "=== /boot flags and sizes"

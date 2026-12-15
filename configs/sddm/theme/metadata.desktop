@@ -1,6 +1,6 @@
 [SddmGreeterTheme]
-Name=MahaDevan
-Description=MahaDevan's OS greeter: wallpaper, clock, one card with user, password and sign in.
+Name=MahaOS
+Description=MahaOS greeter: wallpaper, clock, one card with user, password and sign in.
 Type=sddm-theme
 Author=MahaDevan
 Copyright=(c) 2026 MahaDevan
@@ -8,5 +8,5 @@ License=MIT
 Version=0.1
 MainScript=Main.qml
 ConfigFile=theme.conf
-Theme-Id=mahadevanos
+Theme-Id=mahaos
 Theme-API=2.0

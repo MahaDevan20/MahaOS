@@ -5,11 +5,11 @@ set -euo pipefail
 
 export LC_ALL=C
 
-echo ":: [mahadevanos] initialising pacman keyring"
+echo ":: [mahaos] initialising pacman keyring"
 pacman-key --init
 pacman-key --populate archlinux
 
 # Refresh the trust database so the first `pacman -Syu` does not stall on keys.
 pacman-key --updatedb || true
 
-echo ":: [mahadevanos] keyring ready"
+echo ":: [mahaos] keyring ready"

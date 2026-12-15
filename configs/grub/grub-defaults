@@ -1,4 +1,4 @@
-# /etc/default/grub for MahaDevan's OS (installed by mahadevanos-branding).
+# /etc/default/grub for MahaOS (installed by mahaos-branding).
 # Kernels live inside the Btrfs root so a snapshot rollback also rolls the kernel,
 # which is the reason GRUB was chosen over systemd-boot (blueprint §2 #2).
 
@@ -14,7 +14,7 @@ GRUB_TIMEOUT_STYLE=menu
 # "Advanced options" submenu, so linux-lts is not a menu entry the user (or the
 # boot test) can pick as the fallback.
 GRUB_DISABLE_SUBMENU=y
-GRUB_DISTRIBUTOR="MahaDevan OS"
+GRUB_DISTRIBUTOR="MahaOS"
 # `splash` hands the console over to Plymouth (the branded boot splash); it is
 # inert when the plymouth hook is not in the initramfs.
 # `plymouth.ignore-serial-consoles` is required because the installed system also
@@ -35,8 +35,8 @@ GRUB_DISABLE_OS_PROBER=false
 
 # Branding theme; grub-btrfs adds the "Snapshots" submenu into this menu, after
 # the kernel entries (so entry 0 stays `linux` and entry 3 `linux-lts`).
-GRUB_THEME="/boot/grub/themes/mahadevanos/theme.txt"
-GRUB_BACKGROUND="/boot/grub/themes/mahadevanos/background.png"
+GRUB_THEME="/boot/grub/themes/mahaos/theme.txt"
+GRUB_BACKGROUND="/boot/grub/themes/mahaos/background.png"
 
 # Keep a visible menu after a failed boot so snapshots stay reachable.
 GRUB_RECORDFAIL_TIMEOUT=10

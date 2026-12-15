@@ -1,6 +1,6 @@
-# snapper root configuration for MahaDevan's OS.
+# snapper root configuration for MahaOS.
 #
-# Shipped by mahadevanos-settings as /usr/share/mahadevanos/defaults/snapper-root
+# Shipped by mahaos-settings as /usr/share/mahaos/defaults/snapper-root
 # and installed to /etc/snapper/configs/root by installer/postinstall/40-snapshots.sh,
 # which then re-tunes it. It is deliberately NOT in /etc of the live ISO: a live
 # snapper configuration makes snap-pac run inside the build chroot, where it
@@ -22,7 +22,7 @@
 #     making the machine unusable.
 #   * important=yes snapshots are NEVER touched by the number algorithm; it keeps
 #     the youngest NUMBER_LIMIT_IMPORTANT of them independently of the normal
-#     count. /usr/bin/mahadevanos-snapshot-guard (timer + boot) keeps exactly one
+#     count. /usr/bin/mahaos-snapshot-guard (timer + boot) keeps exactly one
 #     such anchor - the newest snapshot - so there is always a known-good state
 #     to go back to, even after months of updates. See documentation/recovery/.
 

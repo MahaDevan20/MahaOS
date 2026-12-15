@@ -1,4 +1,4 @@
-# MahaDevan's OS — Linux commands for beginners
+# MahaOS — Linux commands for beginners
 
 One line of explanation and one example for every command. Run them in a
 terminal: open **kitty** with `Super + Q`. Nothing here needs the internet.
@@ -38,7 +38,7 @@ A few conventions:
 | `rm` | Delete a file. It does **not** go to a trash can. | `rm old-file.txt` |
 | `rmdir` | Delete an **empty** folder. | `rmdir backup` |
 | `cat` | Print a whole file to the screen. | `cat notes.txt` |
-| `less` | Read a long file page by page (`Space` next page, `q` quit). | `less /usr/share/doc/mahadevanos/commands.md` |
+| `less` | Read a long file page by page (`Space` next page, `q` quit). | `less /usr/share/doc/mahaos/commands.md` |
 | `nano` | Simple text editor: type, `Ctrl + O` saves, `Ctrl + X` quits. | `nano todo.txt` |
 
 ## Finding things

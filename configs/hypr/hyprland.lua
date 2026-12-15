@@ -1,4 +1,4 @@
--- MahaDevan's OS — Hyprland entry point (Lua).
+-- MahaOS — Hyprland entry point (Lua).
 --
 -- Hyprland 0.57 loads hyprland.lua, not hyprland.conf: a .conf from an older
 -- release is silently ignored and the compositor generates its own config (the
@@ -21,12 +21,12 @@
 -- to the compositor log and the session still starts with the others. If the
 -- whole file is rejected, Hyprland falls back to its built-in defaults, which is
 -- why the panel, the SUPER keybinds and Ctrl+Alt+F2 (a plain TTY) cannot be lost
--- to a bad config; `mahadevanos-reset-hyprland` restores the shipped files.
+-- to a bad config; `mahaos-reset-hyprland` restores the shipped files.
 --
 -- Syntax reference: /usr/share/hypr/hyprland.lua (shipped by the hyprland
 -- package) and the stubs in /usr/share/hypr/stubs/hl.meta.lua.
 
-local base = os.getenv("MAHADEVANOS_HYPR_DIR") or "/etc/xdg/hypr/modules"
+local base = os.getenv("MAHAOS_HYPR_DIR") or "/etc/xdg/hypr/modules"
 
 local modules = {
     "10-monitors",
@@ -47,7 +47,7 @@ for _, name in ipairs(modules) do
 end
 
 if #failed > 0 then
-    print("[mahadevanos] Hyprland modules that failed to load:")
+    print("[mahaos] Hyprland modules that failed to load:")
     for _, line in ipairs(failed) do
         print("  " .. line)
     end

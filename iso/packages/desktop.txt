@@ -98,11 +98,11 @@ playerctl
 
 # Help that must work without a network: mhelp and the three guides, the
 # terminal hint, the /etc/skel practice folder and the cheat-sheet launcher.
-mahadevanos-learning
+mahaos-learning
 # Aligns /boot after every kernel upgrade and every mkinitcpio run (GRUB 2.16
 # skips a btrfs tail extent, see documentation/known-issues.md).
-mahadevanos-bootpad
+mahaos-bootpad
 
 # Project packages built into repo/ by scripts/build-repo.sh
-mahadevanos-branding
-mahadevanos-settings
+mahaos-branding
+mahaos-settings

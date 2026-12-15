@@ -1,7 +1,9 @@
-# MahaDevan's OS — Master Blueprint v2 (ISO-first, Garuda-style install)
+# MahaOS — Master Blueprint v2 (ISO-first, Garuda-style install)
 
-**Display name:** MahaDevan's OS
-**Technical slug (use everywhere in code, paths, labels, package names):** `mahadevanos`
+> **Rename note (2026-12-15):** the project was renamed to **MahaOS** (slug `mahaos`). Every package, path, repo, ISO and bootloader name was updated in one pass; git history is kept. See the CHANGELOG and README for the old name.
+
+**Display name:** MahaOS
+**Technical slug (use everywhere in code, paths, labels, package names):** `mahaos`
 **Base:** Arch Linux, x86_64, UEFI-first
 **Build host:** CachyOS (Arch-based), fish shell
 **Audience:** the developer first; public release only after a long beta
@@ -11,9 +13,9 @@
 
 ## 0. PASTE THIS TO THE CODING AGENT FIRST
 
-> You are the engineering agent for MahaDevan's OS. Read `OS_BLUEPRINT.md` (this file) fully before doing anything.
+> You are the engineering agent for MahaOS. Read `OS_BLUEPRINT.md` (this file) fully before doing anything.
 >
-> **Your first deliverable is a bootable, installable ISO**, not a desktop mock-up and not a plan. Work through milestones M0 → M3 in order. Do not stop at planning: keep going until `out/mahadevanos-<date>-x86_64.iso` exists, boots in a UEFI QEMU VM, and the Calamares installer can install it onto a blank virtual disk that then boots on its own.
+> **Your first deliverable is a bootable, installable ISO**, not a desktop mock-up and not a plan. Work through milestones M0 → M3 in order. Do not stop at planning: keep going until `out/mahaos-<date>-x86_64.iso` exists, boots in a UEFI QEMU VM, and the Calamares installer can install it onto a blank virtual disk that then boots on its own.
 >
 > Rules:
 > 1. Reuse mature components (archiso, Calamares, GRUB, snapper, grub-btrfs, Hyprland, SDDM, NetworkManager, PipeWire). Do not write a kernel, compositor, package manager, installer, or file manager.
@@ -52,12 +54,12 @@ The user boots the USB, sees a working desktop, clicks **Install**, answers a fe
 | 3 | Custom Rust/GTK4 Settings, Store, and System Monitor apps in Phase 3 | Three full applications is months of work and blocks the ISO. Also pulls GTK4 + Qt + KDE into one image with inconsistent theming. | **Deferred to M7+.** v1 uses existing tools: KDE System Settings modules where useful or `nwg-displays`, `pavucontrol`/`wiremix`, `nm-connection-editor`, `btrfs-assistant`, `missioncenter`/`btop`, `pamac`-like or `octopi`/KDE Discover for packages. |
 | 4 | Quickshell desktop shell written from scratch (panel, launcher, overview, notifications, quick settings, clipboard, lock, wallpaper manager) | This alone is a multi-month project and the biggest daily-driver risk. | **Adopt and fork an existing Quickshell-based Hyprland shell config** (for example Caelestia or end-4's dots, check licenses and maintenance activity), rebrand it, trim it, and pin it. Writing your own is a later milestone. |
 | 5 | "Calamares" assumed to be a normal package | `calamares` is **not in the official Arch repos**; it is in the AUR (plus `ckbcomp` for keyboard layouts). | Build `calamares` and `ckbcomp` in a **clean chroot** (`devtools`) into a **local repository** used by the ISO build. Do not pull prebuilt binaries from third parties. |
-| 6 | "Official MahaDevan's repository" in early phases, AUR in the Store | Needs hosting, signing, and maintenance before there is even an ISO. | v1 uses a **local repo directory** (`repo/x86_64/`) for the few AUR/custom packages. Public repo and signing move to the public-beta milestone. |
+| 6 | "Official MahaOS repository" in early phases, AUR in the Store | Needs hosting, signing, and maintenance before there is even an ISO. | v1 uses a **local repo directory** (`repo/x86_64/`) for the few AUR/custom packages. Public repo and signing move to the public-beta milestone. |
 | 7 | "Reproducible builds" | Arch is rolling; bit-for-bit reproducibility is unrealistic. | Goal is **repeatable builds**: pin the package snapshot with the Arch Linux Archive date (`https://archive.archlinux.org/repos/YYYY/MM/DD/$repo/os/$arch`) in the build `pacman.conf`, record a package manifest and checksum. The **installed** system uses normal mirrors. |
 | 8 | LUKS "optional during install" with GRUB | GRUB cannot unlock LUKS2 with argon2id (the cryptsetup default). | Optional encryption uses **LUKS1** via Calamares (`luksGeneration: luks1`) and is an **experimental M5 feature**, after unencrypted install is proven. |
 | 9 | Dual boot "alongside Windows" as a required feature | Resizing NTFS from an installer is the riskiest operation in an installer (BitLocker, Fast Startup, hibernation). | Dual boot is supported by `os-prober` + manual/"replace partition" workflows. "Install alongside with auto-resize" is **experimental and off by default**. |
 | 10 | Live session depends entirely on Hyprland | Hyprland needs working GPU/GLES. Many VMs and some hardware fail, and then the user cannot even install. | Live ISO includes a **fallback session** (e.g. labwc or sway) selectable in SDDM, plus a boot menu entry "Safe graphics" (`nomodeset`, software rendering). Calamares must launch in either. |
-| 11 | Name `MahaDevan's OS` used everywhere | The apostrophe and spaces break ISO volume labels, shell scripts, package names, GRUB IDs, and `os-release`. | Display name stays in branding text. Technical names use `mahadevanos`. ISO label: `MAHADEVANOS_YYYYMM` (max 32 chars, uppercase). `os-release`: `NAME="MahaDevan OS"`, `ID=mahadevanos`, `ID_LIKE=arch`. |
+| 11 | Name `MahaOS` used everywhere | The apostrophe and spaces break ISO volume labels, shell scripts, package names, GRUB IDs, and `os-release`. | Display name stays in branding text. Technical names use `mahaos`. ISO label: `MAHAOS_YYYYMM` (max 32 chars, uppercase). `os-release`: `NAME="MahaOS"`, `ID=mahaos`, `ID_LIKE=arch`. |
 | 12 | Ollama, AI assistant, Docker, KVM, Android, Steam, Secure Boot, firewall GUI, performance profiles, website, repo signing all in the planned scope | None of this is needed for a bootable ISO and each is a rabbit hole. | Everything optional becomes an **install profile** (post-install) or is deferred. AI integration is deferred entirely. |
 | 13 | Linux Zen as optional kernel | Fine, but a fallback kernel matters more for recovery. | Ship `linux` (default) + `linux-lts` (fallback in GRUB). Zen can be a post-install profile. |
 | 14 | Agent must ask approval for every privileged action | `mkarchiso` needs root, so the agent would stall constantly. | Section 9: a **pre-approved command allowlist** scoped to the project directory. Destructive operations on real devices stay forbidden. |
@@ -88,7 +90,7 @@ The user boots the USB, sees a working desktop, clicks **Install**, answers a fe
 | Shell | Existing Quickshell-based config, forked and rebranded (decide in M4) |
 | Fallback session | labwc or sway (live ISO and installed) |
 | File manager | Dolphin with default config tweaks |
-| Terminal | Kitty with MahaDevan theme |
+| Terminal | Kitty with MahaOS theme |
 | Firewall | `ufw` or `firewalld` enabled by default (pick one; `ufw` is simpler) |
 | Flatpak | Installed, Flathub preconfigured |
 | Package source policy | Arch official + Flatpak. AUR only via a clearly warned helper (`paru`/`yay`), never silently, never as root |
@@ -100,7 +102,7 @@ The user boots the USB, sees a working desktop, clicks **Install**, answers a fe
 ## 4. Repository structure
 
 ```text
-mahadevanos/
+mahaos/
 ├── README.md  LICENSE  CHANGELOG.md  SECURITY.md  CONTRIBUTING.md
 ├── OS_BLUEPRINT.md
 ├── .gitignore               # build/ out/ repo/x86_64/*.pkg.* *.qcow2 .env keys/
@@ -112,7 +114,7 @@ mahadevanos/
 ├── installer/
 │   ├── calamares/           # settings.conf, modules/*.conf, branding/
 │   └── postinstall/         # shellprocess scripts run by Calamares
-├── packaging/               # PKGBUILDs: calamares-config, mahadevanos-branding, mahadevanos-settings, ...
+├── packaging/               # PKGBUILDs: calamares-config, mahaos-branding, mahaos-settings, ...
 ├── repo/                    # local pacman repo (gitignored binaries; PKGBUILDs tracked)
 ├── configs/                 # hyprland, quickshell, kitty, dolphin, sddm, snapper, grub defaults, ufw
 ├── profiles/                # post-install profiles: gaming, dev, virtualization, ai
@@ -136,7 +138,7 @@ Acceptance: tool check report saved to `documentation/development/host-check.md`
 
 ### M1 — Bootable minimal live ISO
 Tasks:
-- Copy the `releng` profile into `iso/profile/`, rename to `mahadevanos` (label `MAHADEVANOS_YYYYMM`, `iso_name`, `iso_publisher`, `os-release` with `ID=mahadevanos`, `ID_LIKE=arch`).
+- Copy the `releng` profile into `iso/profile/`, rename to `mahaos` (label `MAHAOS_YYYYMM`, `iso_name`, `iso_publisher`, `os-release` with `ID=mahaos`, `ID_LIKE=arch`).
 - Set build `pacman.conf` to the pinned Arch Linux Archive date. Record the date in `iso/profile/PINNED_DATE`.
 - Package list: base, `linux`, `linux-lts`, full `linux-firmware`, microcode, NetworkManager, `btrfs-progs`, `grub`, `efibootmgr`, `os-prober`, `mkinitcpio`, `nano`, `vim`, `git`, `htop`, `pciutils`, `usbutils`, `man-db`.
 - Live user `liveuser` (passwordless sudo in live session only, never installed).
@@ -144,20 +146,20 @@ Tasks:
 - `scripts/test-boot.sh`: boots the ISO in QEMU with OVMF (UEFI), 4 GB RAM, serial console, and checks for a login prompt or shell; saves `out/test-boot.log` and a screenshot.
 
 Acceptance:
-- `out/mahadevanos-<date>-x86_64.iso`, `.sha256`, `.manifest.txt`, and `build.log` exist.
+- `out/mahaos-<date>-x86_64.iso`, `.sha256`, `.manifest.txt`, and `build.log` exist.
 - ISO boots in UEFI QEMU to a shell; `ip a` shows a network interface; evidence saved.
 - Nothing outside the project directory was changed.
 
 ### M2 — Calamares offline installer + minimal desktop
 Tasks:
-1. **Local repo.** In a clean chroot (`extra-x86_64-build` from `devtools`), build `calamares` and `ckbcomp` from the AUR (review each PKGBUILD first and report anything suspicious). Create `repo/x86_64/mahadevanos-local.db.tar.zst` with `repo-add`. Add the repo to the build `pacman.conf`.
+1. **Local repo.** In a clean chroot (`extra-x86_64-build` from `devtools`), build `calamares` and `ckbcomp` from the AUR (review each PKGBUILD first and report anything suspicious). Create `repo/x86_64/mahaos-local.db.tar.zst` with `repo-add`. Add the repo to the build `pacman.conf`.
 2. **Minimal desktop.** SDDM (autologin to `liveuser` only in the live image), Hyprland with a simple stock-style config, Kitty, Dolphin, a launcher, NetworkManager applet/tray or equivalent, PipeWire. A fallback session (labwc or sway) available in SDDM.
 3. **Calamares configuration** (`installer/calamares/`), module sequence:
    `welcome → locale → keyboard → partition → users → summary` (show), then exec:
    `partition → mount → unpackfs → machineid → fstab → locale → keyboard → localecfg → initcpio → users → displaymanager → networkcfg → hwclock → services-systemd → shellprocess (post-install) → grubcfg → bootloader → umount`.
    - `unpackfs`: source `/run/archiso/bootmnt/arch/x86_64/airootfs.sfs`, `sourcefs: squashfs`, destination `/` (verify the exact path on the live system).
    - `partition.conf`: default FS `btrfs`, `btrfsSubvolumes` as in section 3, `luksGeneration: luks1`, UEFI layout: 1 GiB FAT32 ESP at `/boot/efi`, rest Btrfs.
-   - `bootloader.conf`: `efiBootLoader: "grub"`, bootloader ID `mahadevanos`.
+   - `bootloader.conf`: `efiBootLoader: "grub"`, bootloader ID `mahaos`.
    - `users.conf`: create the user with sudo group; disable autologin in the installed system; hostname set.
 4. **Post-install shellprocess** (runs in the target chroot) must:
    - Remove live-only items: `liveuser`, SDDM autologin file, passwordless sudo rule, Calamares and its config, archiso mkinitcpio hooks/config.
@@ -165,7 +167,7 @@ Tasks:
    - Run `pacman-key --init && pacman-key --populate archlinux` (the live keyring state is not copied).
    - Write a real mirrorlist (installed system uses normal mirrors, not the pinned archive date) and enable `[multilib]`.
    - Enable services: `NetworkManager`, `sddm`, `bluetooth`, `fstrim.timer`, firewall, `systemd-timesyncd`.
-5. Desktop shortcut and autostart prompt: "Install MahaDevan's OS".
+5. Desktop shortcut and autostart prompt: "Install MahaOS".
 6. **Safe graphics boot entry** in the live boot menu.
 
 Acceptance (automated by agent where possible):
@@ -200,8 +202,8 @@ Acceptance:
 Acceptance: login → full desktop; every panel control acts on real system state or is removed; shell crash does not strand the user (fallback session or TTY works).
 
 ### M5 — Hardware auto-detection, optional profiles, optional LUKS
-- **Hardware detection** (post-install shellprocess + first-boot service): detect GPU via `lspci`. AMD/Intel need nothing extra. For NVIDIA, install the right driver **from an offline repo on the ISO** (e.g. `/opt/mahadevanos-offline/`, local pacman repo or `pacman -U` files): `nvidia-open` for Turing and newer with the stock `linux` kernel; older GPUs need a legacy branch (verify current Arch package names). Add `nvidia-drm.modeset=1`, correct initramfs modules, and never install two conflicting stacks. Detect hybrid graphics and only configure PRIME where supported. Detect VMs and install guest tools (`qemu-guest-agent`, `spice-vdagent`, `virtualbox-guest-utils` as appropriate).
-- **Profiles tool** `mahadevanos-setup` (TUI first, a simple GUI later): `gaming` (steam, lutris, gamemode, mangohud, wine), `dev` (docker, podman, git, github-cli, python, nodejs, rustup, jdk), `virtualization` (qemu, libvirt, virt-manager), `ai` (ollama; optional model download with disk-space warning), `zen-kernel`. Each profile lists what it installs, asks confirmation, and snapshots first.
+- **Hardware detection** (post-install shellprocess + first-boot service): detect GPU via `lspci`. AMD/Intel need nothing extra. For NVIDIA, install the right driver **from an offline repo on the ISO** (e.g. `/opt/mahaos-offline/`, local pacman repo or `pacman -U` files): `nvidia-open` for Turing and newer with the stock `linux` kernel; older GPUs need a legacy branch (verify current Arch package names). Add `nvidia-drm.modeset=1`, correct initramfs modules, and never install two conflicting stacks. Detect hybrid graphics and only configure PRIME where supported. Detect VMs and install guest tools (`qemu-guest-agent`, `spice-vdagent`, `virtualbox-guest-utils` as appropriate).
+- **Profiles tool** `mahaos-setup` (TUI first, a simple GUI later): `gaming` (steam, lutris, gamemode, mangohud, wine), `dev` (docker, podman, git, github-cli, python, nodejs, rustup, jdk), `virtualization` (qemu, libvirt, virt-manager), `ai` (ollama; optional model download with disk-space warning), `zen-kernel`. Each profile lists what it installs, asks confirmation, and snapshots first.
 - **Optional LUKS1** encryption in Calamares, tested on VM (GRUB unlocks, system boots, snapshots still work). Marked experimental.
 - Performance: `power-profiles-daemon`, `zram-generator`, `thermald` where applicable.
 
@@ -220,8 +222,8 @@ Custom Rust/GTK settings, store, system monitor; own package repository and sign
 ## 6. Package and build rules
 
 - Package lists live in `iso/packages/*.txt` and are concatenated into `packages.x86_64` by script. One package per line, comments allowed.
-- Every package in the final manifest must come from `core`, `extra`, `multilib` (installed system only), or `mahadevanos-local`. The check script fails the build otherwise.
-- Custom packages (`mahadevanos-branding`, `mahadevanos-settings`, `calamares-config`) are PKGBUILDs under `packaging/`, built in a clean chroot into `repo/`. No loose files copied blindly into `airootfs` for anything that should exist on the installed system.
+- Every package in the final manifest must come from `core`, `extra`, `multilib` (installed system only), or `mahaos-local`. The check script fails the build otherwise.
+- Custom packages (`mahaos-branding`, `mahaos-settings`, `calamares-config`) are PKGBUILDs under `packaging/`, built in a clean chroot into `repo/`. No loose files copied blindly into `airootfs` for anything that should exist on the installed system.
 - `airootfs` holds only live-specific files (autologin, live user, Calamares autostart). Installed-system config comes from packages.
 - Never include games, model weights, or proprietary assets in the ISO.
 - ISO target: about 3-5 GB. Measure and report. Do not remove firmware or drivers just to hit a number.
@@ -256,7 +258,7 @@ qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6144 \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
   -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
   -drive file=build/test-disk.qcow2,if=virtio \
-  -cdrom out/mahadevanos-*.iso -boot d \
+  -cdrom out/mahaos-*.iso -boot d \
   -device virtio-vga-gl -display gtk,gl=on \
   -device virtio-net-pci,netdev=n0 -netdev user,id=n0
 ```
@@ -264,7 +266,7 @@ For headless runs use `-display none -serial mon:stdio` and a test-only kernel p
 
 **Human checklist (agent provides this as `documentation/installation/manual-test.md` and I run it):**
 - [ ] ISO boots in virt-manager (UEFI/OVMF) to the live desktop
-- [ ] "Install MahaDevan's OS" starts Calamares
+- [ ] "Install MahaOS" starts Calamares
 - [ ] Automatic partitioning with Btrfs completes with no network
 - [ ] Reboot without ISO reaches the login screen
 - [ ] Login works; Wi-Fi/Ethernet works; sound works; Kitty and Dolphin open
@@ -301,7 +303,7 @@ Physical hardware tests only on a USB stick and a disk/partition **I choose**.
 
 On CachyOS, identify the USB with `lsblk` (check size and name carefully), then write it with `dd` (or a GUI writer such as balenaEtcher). Example (replace `sdX` only after verifying it is the USB stick; this erases it):
 ```bash
-sudo dd if=out/mahadevanos-<date>-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=out/mahaos-<date>-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 Verify the checksum first: `sha256sum -c out/*.sha256`.
 

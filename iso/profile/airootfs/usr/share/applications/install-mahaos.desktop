@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install MahaOS
+Comment=Install this system to disk (offline, Garuda-style)
+# The wrapper runs Calamares as root on the live Wayland session, makes its
+# window fullscreen and opens a terminal with the log if it cannot start.
+Exec=/usr/local/bin/mahaos-installer
+Icon=calamares
+Terminal=false
+Categories=System;
+StartupNotify=true

@@ -14,11 +14,11 @@ or hold `Shift` on a BIOS machine brings it back.
 The menu looks like this:
 
 ```
-MahaDevan OS
-  * MahaDevan OS (linux)                    <- entry 0, default
-    MahaDevan OS (linux, fallback initramfs)
-    MahaDevan OS (linux, recovery mode)
-    MahaDevan OS (linux-lts)                <- the fallback kernel
+MahaOS
+  * MahaOS (linux)                    <- entry 0, default
+    MahaOS (linux, fallback initramfs)
+    MahaOS (linux, recovery mode)
+    MahaOS (linux-lts)                <- the fallback kernel
     ...
     Snapshots                               <- grub-btrfs, after the kernels
 ```

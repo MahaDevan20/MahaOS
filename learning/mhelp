@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mhelp — MahaDevan's OS help, entirely offline.
+# mhelp — MahaOS help, entirely offline.
 #
 #   mhelp                 short index of what is available
 #   mhelp commands        Linux commands for beginners
@@ -9,11 +9,11 @@
 #   mhelp desktop         the panel, launcher, notifications and lock screen
 #   mhelp <word>          search every page for <word>
 #
-# The pages are plain Markdown in /usr/share/doc/mahadevanos, shipped by the
-# mahadevanos-learning package. Nothing here needs a network connection.
+# The pages are plain Markdown in /usr/share/doc/mahaos, shipped by the
+# mahaos-learning package. Nothing here needs a network connection.
 set -uo pipefail
 
-DOCS="${MAHADEVANOS_DOCS:-/usr/share/doc/mahadevanos}"
+DOCS="${MAHAOS_DOCS:-/usr/share/doc/mahaos}"
 
 page_for() {
   case "$1" in
@@ -31,7 +31,7 @@ page_for() {
 show() {
   local file="$DOCS/$1"
   if [[ ! -r "$file" ]]; then
-    printf 'mhelp: %s is missing; reinstall the mahadevanos-learning package\n' "$file" >&2
+    printf 'mhelp: %s is missing; reinstall the mahaos-learning package\n' "$file" >&2
     return 1
   fi
   if [[ -t 1 ]] && command -v less >/dev/null 2>&1; then
@@ -43,7 +43,7 @@ show() {
 
 index() {
   cat <<'EOF'
-MahaDevan's OS help — everything below is offline.
+MahaOS help — everything below is offline.
 
   mhelp commands    Linux commands for beginners: one line and one example each
   mhelp keys        every keyboard shortcut (Super is the Windows key)

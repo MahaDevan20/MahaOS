@@ -54,7 +54,7 @@ require qemu-system-x86_64 qemu-img python3
 
 DISK="$BUILD_DIR/test-disk.qcow2"
 DISK_SIZE="${DISK_SIZE:-40G}"
-ISO="$(find "$OUT_DIR" -maxdepth 1 -name 'mahadevanos-*.iso' -type f | sort | tail -1)"
+ISO="$(find "$OUT_DIR" -maxdepth 1 -name 'mahaos-*.iso' -type f | sort | tail -1)"
 EVIDENCE_DIR="${EVIDENCE_DIR:-$PROJECT_ROOT/tests/evidence/$(date +%Y-%m-%d)}"
 mkdir -p "$EVIDENCE_DIR"
 

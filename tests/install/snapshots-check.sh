@@ -11,7 +11,7 @@
 #   2. snapper root config, snap-pac, grub-btrfs(+d), the overlayfs initramfs hook,
 #      btrfs-assistant, and the units that enforce retention;
 #   3. a kernel upgrade and a test package install each create a pre/post pair;
-#   4. mahadevanos-snapshot-guard marks the newest snapshot important=yes (so
+#   4. mahaos-snapshot-guard marks the newest snapshot important=yes (so
 #      cleanup cannot delete the last known-good state) and is idempotent;
 #   5. GRUB gets a Snapshots submenu that contains that snapshot, `linux` stays
 #      entry 0, `linux-lts` entry 3, and the menu timeout is >= 3 seconds;
@@ -69,14 +69,14 @@ for pkg in snapper snap-pac grub-btrfs btrfs-progs btrfs-assistant; do
   if pacman -Q "$pkg" >/dev/null 2>&1; then ok "package $(pacman -Q "$pkg")"; else fail "$pkg is not installed"; fi
 done
 for unit in grub-btrfsd.service snapper-timeline.timer snapper-cleanup.timer \
-            snapper-boot.timer mahadevanos-snapshot-guard.timer; do
+            snapper-boot.timer mahaos-snapshot-guard.timer; do
   state="$(systemctl is-enabled "$unit" 2>/dev/null)"
   if [[ "$state" == "enabled" ]]; then ok "$unit is enabled"; else fail "$unit is not enabled (state: ${state:-none})"; fi
 done
-[[ -x /usr/bin/mahadevanos-snapshot-guard ]] && ok "mahadevanos-snapshot-guard present" \
-  || fail "mahadevanos-snapshot-guard missing"
+[[ -x /usr/bin/mahaos-snapshot-guard ]] && ok "mahaos-snapshot-guard present" \
+  || fail "mahaos-snapshot-guard missing"
 printf 'grub-btrfsd: %s\n' "$(systemctl is-active grub-btrfsd.service 2>/dev/null)"
-systemctl --no-pager --no-legend 'list-timers' 'snapper*' 'mahadevanos*' 2>/dev/null | head -10
+systemctl --no-pager --no-legend 'list-timers' 'snapper*' 'mahaos*' 2>/dev/null | head -10
 
 echo "=== snapper configuration and retention limits"
 cfg=/etc/snapper/configs/root
@@ -243,8 +243,8 @@ else
 fi
 
 echo "=== the last known-good snapshot is protected"
-if run_root /usr/bin/mahadevanos-snapshot-guard; then ok "mahadevanos-snapshot-guard ran"; else fail "mahadevanos-snapshot-guard failed"; fi
-if run_root /usr/bin/mahadevanos-snapshot-guard -q; then ok "a second run is a no-op"; else fail "the guard is not idempotent"; fi
+if run_root /usr/bin/mahaos-snapshot-guard; then ok "mahaos-snapshot-guard ran"; else fail "mahaos-snapshot-guard failed"; fi
+if run_root /usr/bin/mahaos-snapshot-guard -q; then ok "a second run is a no-op"; else fail "the guard is not idempotent"; fi
 newest="$(snapshot_numbers | sort -n | tail -1)"
 printf 'newest snapshot: %s\n' "${newest:-none}"
 if [[ -n "$newest" ]]; then
@@ -255,7 +255,7 @@ if [[ -n "$newest" ]]; then
   else
     fail "snapshot $newest is not marked important: a cleanup run could delete the last known-good state"
   fi
-  if run_root cat /var/lib/mahadevanos/snapshot-anchor 2>/dev/null | grep -qx "$newest"; then
+  if run_root cat /var/lib/mahaos/snapshot-anchor 2>/dev/null | grep -qx "$newest"; then
     ok "the anchor state file records snapshot $newest"
   else
     fail "the anchor state file does not record snapshot $newest"
@@ -400,14 +400,14 @@ fi
 
 echo "=== breaking the system on purpose"
 run_root rm -f /usr/bin/kitty
-run_root sh -c 'printf "%s\n" "deliberately broken by tests/install/snapshots-check.sh" >/etc/mahadevanos-snapshot-broken'
+run_root sh -c 'printf "%s\n" "deliberately broken by tests/install/snapshots-check.sh" >/etc/mahaos-snapshot-broken'
 if command -v kitty >/dev/null 2>&1; then
   fail "kitty is still runnable; the system is not broken and the rollback proves nothing"
 else
   ok "/usr/bin/kitty deleted (the snapshot still has it)"
 fi
-if [[ -e /etc/mahadevanos-snapshot-broken ]]; then
-  ok "the break marker /etc/mahadevanos-snapshot-broken exists"
+if [[ -e /etc/mahaos-snapshot-broken ]]; then
+  ok "the break marker /etc/mahaos-snapshot-broken exists"
 else
   fail "could not write the break marker"
 fi

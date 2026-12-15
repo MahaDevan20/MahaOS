@@ -1,0 +1,83 @@
+# Maintainer: MahaDevan
+# Installed-system branding, GRUB theme/defaults, SDDM drop-in, firewall defaults
+# and os-release. The source tarball is produced locally by scripts/build-repo.sh
+# from the paths in SOURCES, so the package builds in a clean chroot without network.
+pkgname=mahaos-branding
+pkgver=0.1.0
+pkgrel=4
+pkgdesc="Branding, GRUB/SDDM/Plymouth themes and system defaults for MahaOS"
+arch=('any')
+url="https://github.com/mahadevan"
+license=('MIT')
+depends=('grub' 'sddm' 'ufw')
+source=("${pkgname}-assets.tar.zst")
+sha256sums=('SKIP')
+
+prepare() {
+  tar -xf "${srcdir}/${pkgname}-assets.tar.zst" -C "$srcdir"
+}
+
+package() {
+  install -d "$pkgdir/usr/share/backgrounds/mahaos"
+  install -Dm644 "$srcdir/branding/logo.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/mahaos.svg"
+  install -Dm644 "$srcdir/branding/logo.png" \
+    "$pkgdir/usr/share/pixmaps/mahaos.png"
+  install -Dm644 "$srcdir/branding/wallpapers/wallpaper.svg" \
+    "$pkgdir/usr/share/backgrounds/mahaos/wallpaper.svg"
+  install -Dm644 "$srcdir/branding/wallpapers/wallpaper.png" \
+    "$pkgdir/usr/share/backgrounds/mahaos/wallpaper.png"
+
+  # GRUB theme and defaults
+  install -d "$pkgdir/boot/grub/themes/mahaos"
+  install -m644 "$srcdir/branding/grub/theme.txt" \
+    "$pkgdir/boot/grub/themes/mahaos/theme.txt"
+  install -m644 "$srcdir/branding/grub/background.png" \
+    "$pkgdir/boot/grub/themes/mahaos/background.png"
+
+  # Plymouth theme (enabled in M4; harmless while disabled)
+  install -d "$pkgdir/usr/share/plymouth/themes/mahaos"
+  install -m644 "$srcdir/branding/plymouth/mahaos.plymouth" \
+    "$pkgdir/usr/share/plymouth/themes/mahaos/mahaos.plymouth"
+  install -m644 "$srcdir/branding/plymouth/mahaos.script" \
+    "$pkgdir/usr/share/plymouth/themes/mahaos/mahaos.script"
+  install -m644 "$srcdir/branding/plymouth/background.png" \
+    "$pkgdir/usr/share/plymouth/themes/mahaos/background.png"
+  install -m644 "$srcdir/branding/plymouth/logo.png" \
+    "$pkgdir/usr/share/plymouth/themes/mahaos/logo.png"
+
+  # SDDM theme (M4): our own greeter, next to the drop-in that selects it.
+  install -d "$pkgdir/usr/share/sddm/themes/mahaos"
+  install -m644 "$srcdir/configs/sddm/theme/Main.qml" \
+    "$pkgdir/usr/share/sddm/themes/mahaos/Main.qml"
+  install -m644 "$srcdir/configs/sddm/theme/metadata.desktop" \
+    "$pkgdir/usr/share/sddm/themes/mahaos/metadata.desktop"
+  install -m644 "$srcdir/configs/sddm/theme/theme.conf" \
+    "$pkgdir/usr/share/sddm/themes/mahaos/theme.conf"
+  install -m644 "$srcdir/configs/sddm/theme/angle-down.png" \
+    "$pkgdir/usr/share/sddm/themes/mahaos/angle-down.png"
+
+  # SDDM drop-in
+  install -Dm644 "$srcdir/configs/sddm/10-mahaos.conf" \
+    "$pkgdir/etc/sddm.conf.d/10-mahaos.conf"
+
+  # System defaults whose final paths belong to other packages: /etc/default/grub
+  # is owned by grub, /etc/ufw/* and /etc/default/ufw by ufw, and
+  # /usr/lib/os-release and /etc/os-release by filesystem. Installing them here
+  # would be a pacman file conflict, so they are staged and applied later by
+  #   iso/profile/airootfs/root/customize_airootfs.sh   (live ISO)
+  #   installer/postinstall/15-branding.sh              (installed system)
+  install -d "$pkgdir/usr/share/mahaos/defaults"
+  install -m644 "$srcdir/configs/grub/grub-defaults" \
+    "$pkgdir/usr/share/mahaos/defaults/grub-defaults"
+  install -m644 "$srcdir/configs/ufw/ufw.conf" \
+    "$pkgdir/usr/share/mahaos/defaults/ufw.conf"
+  install -m644 "$srcdir/configs/ufw/default" \
+    "$pkgdir/usr/share/mahaos/defaults/default-ufw"
+  install -m644 "$srcdir/branding/os-release" \
+    "$pkgdir/usr/share/mahaos/defaults/os-release"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/licenses/$pkgname/LICENSE" <<'EOF'
+MIT License — Copyright (c) 2026 MahaDevan. See the repository LICENSE file.
+EOF
+}

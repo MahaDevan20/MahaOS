@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
-# archiso profile definition for MahaDevan's OS (see OS_BLUEPRINT.md §3, §5 M1).
+# archiso profile definition for MahaOS (see OS_BLUEPRINT.md §3, §5 M1).
 # Every variable below is consumed by mkarchiso, so "unused" is expected.
 
-iso_name="mahadevanos"
-iso_label="MAHADEVANOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="MahaDevan <https://github.com/mahadevan>"
-iso_application="MahaDevan's OS Live ISO"
+iso_name="mahaos"
+iso_label="MAHAOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
+iso_publisher="MahaOS <https://github.com/mahadevan>"
+iso_application="MahaOS Live ISO"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="arch"
 buildmodes=('iso')
@@ -25,7 +25,7 @@ file_permissions=(
   ["/etc/sudoers.d/10-liveuser"]="0:0:440"
   ["/root"]="0:0:750"
   ["/usr/local/bin"]="0:0:755"
-  ["/usr/local/bin/mahadevanos-installer"]="0:0:755"
+  ["/usr/local/bin/mahaos-installer"]="0:0:755"
   # Live autostart of the installer lives in liveuser's own Hyprland config.
   ["/home/liveuser/.config/hypr/hyprland.lua"]="1000:1000:644"
 )

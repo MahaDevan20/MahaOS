@@ -70,7 +70,7 @@ if grep -q '^commands:' "$CONF/shellprocess.conf"; then
   exit 1
 fi
 grep -q 'check-root-mount.sh' "$CONF/preflight.conf" || { echo "FAIL: preflight guard not configured"; exit 1; }
-[[ -x /usr/share/mahadevanos/calamares/check-root-mount.sh ]] || { echo "FAIL: check-root-mount.sh missing or not executable"; exit 1; }
+[[ -x /usr/share/mahaos/calamares/check-root-mount.sh ]] || { echo "FAIL: check-root-mount.sh missing or not executable"; exit 1; }
 # The show/exec phase order is what decides whether the install runs at all.
 # Calamares keeps the written order of the phases (Settings::interpretSequence ->
 # ModuleManager::loadModules) and builds one view step per show entry plus one
@@ -276,7 +276,7 @@ lsblk -o NAME,SIZE,FSTYPE,PARTLABEL "$DISK"
 step "filesystems (FAT32 ESP, Btrfs root)"
 cover mount
 mkfs.fat -F32 "/dev/vda1"
-mkfs.btrfs -f -L mahadevanos "/dev/vda2"
+mkfs.btrfs -f -L mahaos "/dev/vda2"
 
 step "btrfs subvolumes from mount.conf"
 mkdir -p /mnt
@@ -293,7 +293,7 @@ mount -o "${btrfs_opts},subvol=${root_sv}" "/dev/vda2" /mnt
 step "preflight guard: it must reject a target root that is not a mount"
 cover shellprocess@preflight
 mkdir -p /tmp/not-a-mount
-if /usr/share/mahadevanos/calamares/check-root-mount.sh /tmp/not-a-mount; then
+if /usr/share/mahaos/calamares/check-root-mount.sh /tmp/not-a-mount; then
   echo "FAIL: preflight guard accepted a tmpfs directory as the target root"
   exit 1
 else
@@ -315,7 +315,7 @@ echo "unpackfs: $unpacked_files paths, ${unpacked_du} MiB in /mnt"
 (( unpacked_du > 500 )) || { echo "FAIL: only ${unpacked_du} MiB in the target; unpackfs copied almost nothing"; exit 1; }
 
 step "preflight guard: it must accept the real target root"
-/usr/share/mahadevanos/calamares/check-root-mount.sh /mnt
+/usr/share/mahaos/calamares/check-root-mount.sh /mnt
 
 step "mount the remaining subvolumes from mount.conf"
 mkdir -p /mnt/boot/efi
@@ -334,7 +334,7 @@ root_uuid=$(blkid -s UUID -o value "/dev/vda2")
 esp_uuid=$(blkid -s UUID -o value "/dev/vda1")
 fstab_opts="rw,${btrfs_opts//defaults,/}"
 {
-  echo "# /etc/fstab — installed by the MahaDevan's OS install rehearsal"
+  echo "# /etc/fstab — installed by the MahaOS install rehearsal"
   for pair in "${subvol_pairs[@]}"; do
     mp="${pair%% *}"
     sv="${pair##* }"
@@ -348,11 +348,11 @@ step "machine-id, hostname, locale"
 cover machineid
 cover locale
 cover keyboard
-echo mahadevanos-test >/mnt/etc/hostname
+echo mahaos-test >/mnt/etc/hostname
 cat >/mnt/etc/hosts <<'EOF'
 127.0.0.1 localhost
 ::1       localhost
-127.0.1.1 mahadevanos-test.localdomain mahadevanos-test
+127.0.1.1 mahaos-test.localdomain mahaos-test
 EOF
 echo "LANG=en_US.UTF-8" >/mnt/etc/locale.conf
 echo "en_US.UTF-8 UTF-8" >/mnt/etc/locale.gen
@@ -466,7 +466,7 @@ step "chroot: postinstall scripts in Calamares module order"
 cover shellprocess@postinstall
 for script in 10-mkinitcpio 15-branding 20-keyring 25-sudo 30-mirrors 40-snapshots 50-hardware-detect 99-cleanup; do
   echo "--- $script"
-  chroot /mnt "/usr/share/mahadevanos/postinstall/${script}.sh"
+  chroot /mnt "/usr/share/mahaos/postinstall/${script}.sh"
 done
 
 step "assert sudo works for the installed account"
@@ -556,7 +556,7 @@ cover bootloader
 # installEFIFallback from bootloader.conf decides the removable-path install.
 install_fallback=$(awk '/^installEFIFallback:/{gsub(/[^a-z]/,"",$2); print $2}' "$CONF/bootloader.conf")
 bootloader_id=$(awk '/^efiBootloaderId:/{gsub(/["[:space:]]/,"",$2); print $2}' "$CONF/bootloader.conf")
-bootloader_id="${bootloader_id:-mahadevanos}"
+bootloader_id="${bootloader_id:-mahaos}"
 echo "efiBootloaderId=$bootloader_id installEFIFallback=${install_fallback:-false}"
 # Both an NVRAM entry (what Calamares does) and the removable fallback path
 # (installEFIFallback: true in bootloader.conf), so the disk boots even if the
@@ -680,7 +680,7 @@ for unit in multi-user.target.wants/grub-btrfsd.service \
             timers.target.wants/snapper-timeline.timer \
             timers.target.wants/snapper-cleanup.timer \
             timers.target.wants/snapper-boot.timer \
-            timers.target.wants/mahadevanos-snapshot-guard.timer; do
+            timers.target.wants/mahaos-snapshot-guard.timer; do
   [[ -L "/mnt/etc/systemd/system/$unit" ]] && echo "ok: $unit enabled" \
     || { echo "FAIL: $unit is not enabled in the target"; exit 1; }
 done
@@ -714,28 +714,28 @@ chroot /mnt /bin/bash -c '
   [ -e /home/liveuser ] && { echo "FAIL /home/liveuser exists"; rc=1; } || echo "ok: no /home/liveuser"
   [ -e /etc/sudoers.d/10-liveuser ] && { echo "FAIL live sudo rule"; rc=1; } || echo "ok: no live sudo rule"
   [ -e /usr/bin/calamares ] && { echo "FAIL calamares present"; rc=1; } || echo "ok: no calamares"
-  [ -e /usr/local/bin/mahadevanos-installer ] && { echo "FAIL installer wrapper present"; rc=1; } || echo "ok: no installer wrapper"
+  [ -e /usr/local/bin/mahaos-installer ] && { echo "FAIL installer wrapper present"; rc=1; } || echo "ok: no installer wrapper"
   [ -e /etc/calamares ] && { echo "FAIL /etc/calamares present"; rc=1; } || echo "ok: no /etc/calamares"
   [ -e /etc/sddm.conf.d/10-live-autologin.conf ] && { echo "FAIL live autologin"; rc=1; } || echo "ok: no live autologin"
   [ -f /etc/xdg/hypr/hyprland.lua ] && echo "ok: installed hyprland.lua present" || { echo "FAIL hyprland.lua missing"; rc=1; }
-  grep -rqsE "mahadevanos-installer|calamares" /etc/skel /etc/xdg/hypr && { echo "FAIL skel/xdg references installer"; rc=1; } || echo "ok: no installer reference in skel/xdg"
+  grep -rqsE "mahaos-installer|calamares" /etc/skel /etc/xdg/hypr && { echo "FAIL skel/xdg references installer"; rc=1; } || echo "ok: no installer reference in skel/xdg"
   # Learning material and the /boot alignment package, shipped by packages.
   for doc in commands shortcuts network; do
-    [ -s "/usr/share/doc/mahadevanos/$doc.md" ] \
-      && echo "ok: /usr/share/doc/mahadevanos/$doc.md installed" \
-      || { echo "FAIL /usr/share/doc/mahadevanos/$doc.md missing"; rc=1; }
+    [ -s "/usr/share/doc/mahaos/$doc.md" ] \
+      && echo "ok: /usr/share/doc/mahaos/$doc.md installed" \
+      || { echo "FAIL /usr/share/doc/mahaos/$doc.md missing"; rc=1; }
   done
   [ -x /usr/bin/mhelp ] && echo "ok: mhelp installed" || { echo "FAIL mhelp missing"; rc=1; }
-  mhelp_out="$(MAHADEVANOS_DOCS=/usr/share/doc/mahadevanos /usr/bin/mhelp network 2>/dev/null)"
+  mhelp_out="$(MAHAOS_DOCS=/usr/share/doc/mahaos /usr/bin/mhelp network 2>/dev/null)"
   grep -q 'NetworkManager' <<<"$mhelp_out" \
     && echo "ok: mhelp network works offline in the target" \
     || { echo "FAIL mhelp network produced nothing"; rc=1; }
   [ -s /etc/skel/practice/README.md ] && echo "ok: /etc/skel/practice installed" \
     || { echo "FAIL /etc/skel/practice/README.md missing"; rc=1; }
-  [ -f /etc/profile.d/10-mahadevanos-hint.sh ] && echo "ok: terminal hint installed" \
+  [ -f /etc/profile.d/10-mahaos-hint.sh ] && echo "ok: terminal hint installed" \
     || { echo "FAIL terminal hint missing"; rc=1; }
-  [ -f /usr/share/libalpm/hooks/95-mahadevanos-padboot.hook ] \
-    && [ -x /usr/lib/initcpio/post/50-mahadevanos-padboot.sh ] \
+  [ -f /usr/share/libalpm/hooks/95-mahaos-padboot.hook ] \
+    && [ -x /usr/lib/initcpio/post/50-mahaos-padboot.sh ] \
     && echo "ok: /boot padding hooks installed" \
     || { echo "FAIL /boot padding hooks missing"; rc=1; }
   # The binds live in modules/50-binds.lua and are written as `mod .. " + Q"`
@@ -750,12 +750,12 @@ chroot /mnt /bin/bash -c '
     echo "FAIL the shipped Hyprland config has no Super+Q bind"; rc=1
   fi
   # M4: the panel, the greeter theme and the glyph font must be in the image.
-  grep -qE "qs -p /usr/share/mahadevanos/quickshell/shell\\.qml" "$hyprcfg" \
+  grep -qE "qs -p /usr/share/mahaos/quickshell/shell\\.qml" "$hyprcfg" \
     && echo "ok: autostart launches the packaged MahaShell" \
     || { echo "FAIL autostart does not launch the packaged MahaShell"; rc=1; }
   rm -f "$hyprcfg"
-  for f in /usr/share/mahadevanos/quickshell/shell.qml \
-           /usr/share/sddm/themes/mahadevanos/Main.qml; do
+  for f in /usr/share/mahaos/quickshell/shell.qml \
+           /usr/share/sddm/themes/mahaos/Main.qml; do
     [ -s "$f" ] && echo "ok: $f installed" \
       || { echo "FAIL $f missing"; rc=1; }
   done
@@ -767,8 +767,8 @@ chroot /mnt /bin/bash -c '
   # M4: the GRUB theme is packaged under /boot, which mkarchiso empties before
   # building the squashfs; postinstall must put it back or the installed system
   # boots with the plain fallback GRUB menu.
-  for f in /boot/grub/themes/mahadevanos/theme.txt \
-           /boot/grub/themes/mahadevanos/background.png; do
+  for f in /boot/grub/themes/mahaos/theme.txt \
+           /boot/grub/themes/mahaos/background.png; do
     [ -s "$f" ] && echo "ok: $f installed" \
       || { echo "FAIL $f missing: GRUB will use the fallback menu"; rc=1; }
   done

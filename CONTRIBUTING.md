@@ -29,7 +29,7 @@ shellcheck scripts/*.sh installer/postinstall/*.sh profiles/*.sh
 ```
 
 `iso/checks/check-repo-origins.sh` must pass: every package in the manifest comes
-from `core`, `extra`, `multilib` (installed system only) or `mahadevanos-local`.
+from `core`, `extra`, `multilib` (installed system only) or `mahaos-local`.
 CachyOS/Garuda repositories and `x86-64-v3` packages must never leak into the ISO.
 
 ## Commit style

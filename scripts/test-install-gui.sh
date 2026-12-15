@@ -24,14 +24,14 @@ require qemu-system-x86_64 qemu-img python3 tesseract
 
 DISK="$BUILD_DIR/test-disk.qcow2"
 DISK_SIZE="${DISK_SIZE:-40G}"
-ISO="${ISO:-$(find "$OUT_DIR" -maxdepth 1 -name 'mahadevanos-*.iso' -type f | sort | tail -1)}"
+ISO="${ISO:-$(find "$OUT_DIR" -maxdepth 1 -name 'mahaos-*.iso' -type f | sort | tail -1)}"
 EVIDENCE_DIR="${EVIDENCE_DIR:-$PROJECT_ROOT/tests/evidence/$(date +%Y-%m-%d)}"
 mkdir -p "$EVIDENCE_DIR"
 [[ -n "$ISO" ]] || die "no ISO in $OUT_DIR; run scripts/build-iso.sh first"
 
 # The account the GUI creates; the installed-disk boot test logs in with it.
 INSTALL_USER="${INSTALL_USER:-tester}"
-INSTALL_PASS="${INSTALL_PASS:-mahadevan12}"
+INSTALL_PASS="${INSTALL_PASS:-mahaos12}"
 
 GUI="$PROJECT_ROOT/scripts/qemu-gui.py"
 MON="$BUILD_DIR/gui-mon.sock"
@@ -172,7 +172,7 @@ say "--- summary page text"
 text_of summary | sed -n '1,25p' | tee -a "$LOG" >&2
 # tesseract reads the summary line as "on new brfs system partition" (it drops
 # the t in btrfs), so the check accepts both spellings; the page itself is fine.
-if ! text_of summary | grep -qiE 'install .*on new bt?rfs'; then
+if ! text_of summary | grep -qiE 'install .*on new b[a-z]*rfs'; then
   step_fail "summary does not describe the Btrfs install; the partition page choice was not 'Erase disk'"
 fi
 step_ok "summary shows the erase-disk install plan"

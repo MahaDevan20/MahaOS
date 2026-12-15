@@ -1,6 +1,6 @@
-# MahaDevan's OS — keyboard shortcuts
+# MahaOS — keyboard shortcuts
 
-**Super is the Windows key.** It is the modifier every MahaDevan's OS shortcut
+**Super is the Windows key.** It is the modifier every MahaOS shortcut
 starts with, so `Super + Q` means "hold the Windows key and press Q".
 
 This sheet is generated from the real compositor configuration

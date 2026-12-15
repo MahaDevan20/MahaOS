@@ -7,13 +7,13 @@ set -euo pipefail
 
 export LC_ALL=C
 
-LOG_DIR=/var/log/mahadevanos
-OFFLINE_REPO=/opt/mahadevanos-offline
+LOG_DIR=/var/log/mahaos
+OFFLINE_REPO=/opt/mahaos-offline
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/hardware.log"
 
 {
-  echo "=== MahaDevan's OS hardware detection: $(date -u +%FT%TZ) ==="
+  echo "=== MahaOS hardware detection: $(date -u +%FT%TZ) ==="
   echo "--- VGA/3D controllers ---"
   lspci -nnk 2>/dev/null | grep -A3 -Ei 'vga|3d controller|display controller' || true
   echo "--- Hypervisor ---"
@@ -73,4 +73,4 @@ if command -v ufw >/dev/null 2>&1; then
   sed -i 's/^DEFAULT_OUTPUT_POLICY=.*/DEFAULT_OUTPUT_POLICY="ACCEPT"/' /etc/default/ufw 2>/dev/null || true
 fi
 
-echo ":: [mahadevanos] hardware detection finished, see $LOG"
+echo ":: [mahaos] hardware detection finished, see $LOG"

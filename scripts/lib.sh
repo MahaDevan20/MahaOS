@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for the MahaDevan's OS scripts. Source it, never execute it.
+# Shared helpers for the MahaOS scripts. Source it, never execute it.
 # shellcheck shell=bash
 
 set -euo pipefail
@@ -30,10 +30,10 @@ require() {
   fi
 }
 
-# Compute the ISO label the same way profiledef.sh does: MAHADEVANOS_YYYYMM.
+# Compute the ISO label the same way profiledef.sh does: MAHAOS_YYYYMM.
 iso_label() {
   local epoch="${SOURCE_DATE_EPOCH:-$(date +%s)}"
-  printf 'MAHADEVANOS_%s' "$(date --date="@$epoch" +%Y%m)"
+  printf 'MAHAOS_%s' "$(date --date="@$epoch" +%Y%m)"
 }
 
 pinned_date() {

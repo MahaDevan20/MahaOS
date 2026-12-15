@@ -1,6 +1,6 @@
 # Upstream provenance
 
-MahaShell is the MahaDevan's OS desktop shell. It runs on **Quickshell**, the
+MahaShell is the MahaOS desktop shell. It runs on **Quickshell**, the
 QML toolkit for Wayland shells, and is written against one pinned version of it.
 
 | What | Value |

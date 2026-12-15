@@ -1,11 +1,11 @@
-# MahaShell — the MahaDevan's OS desktop shell
+# MahaShell — the MahaOS desktop shell
 
-Quickshell 0.3.2 QML shipped by `mahadevanos-settings` to
-`/usr/share/mahadevanos/quickshell/` and started by
+Quickshell 0.3.2 QML shipped by `mahaos-settings` to
+`/usr/share/mahaos/quickshell/` and started by
 `/etc/xdg/hypr/modules/60-autostart.lua`:
 
 ```
-qs -p /usr/share/mahadevanos/quickshell/shell.qml
+qs -p /usr/share/mahaos/quickshell/shell.qml
 ```
 
 | File | What it is |
@@ -52,7 +52,7 @@ and every window keep running and the keybinds still work (they call
 `qs ipc`, which simply fails). Restart it from a terminal:
 
 ```bash
-pkill -x quickshell; qs -p /usr/share/mahadevanos/quickshell/shell.qml &
+pkill -x quickshell; qs -p /usr/share/mahaos/quickshell/shell.qml &
 ```
 
 `qs -p … -c` prints QML errors to stderr; that is the first thing to read.

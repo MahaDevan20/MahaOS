@@ -1,8 +1,12 @@
 # Changelog
 
-All notable changes to MahaDevan's OS. Format loosely follows Keep a Changelog.
+All notable changes to MahaDevan's OS (now MahaOS). Format loosely follows Keep a Changelog.
 
 ## [Unreleased]
+
+### Renamed (2026-12-15): MahaDevan's OS / mahadevanos -> MahaOS / mahaos
+- **One-pass rename of the project.** Display name `MahaOS`, technical slug `mahaos`. Packages `mahadevanos-{branding,settings,learning,bootpad}` became `mahaos-*`; the local repo, its database and the pacman.conf stanza became `mahaos-local`; paths `/usr/share/mahadevanos`, `/usr/share/doc/mahadevanos`, `/usr/lib/mahadevanos` became `mahaos`; commands and hooks, `profile.d` and skel files, the SDDM/Plymouth/GRUB themes, Calamares branding and slideshow, desktop launchers, kitty theme name, shell branding and `os-release` (`NAME="MahaOS"`, `ID=mahaos`, `ID_LIKE=arch`) all changed with it. The ISO is now `mahaos-<date>-x86_64.iso` with label `MAHAOS_YYYYMM`, and the GRUB bootloader ID and menu title are `MahaOS`. `mhelp` and `mahashell` keep their names.
+- **Old test disks were regenerated.** The GRUB bootloader ID and the local repo name changed, so the old `build/*.qcow2` disks cannot be reused. Old packages and the old ISO were removed; packages and the ISO were rebuilt and the GUI install, both-kernel boot, snapshot and rollback tests were rerun.
 
 ### Fixed (2026-12-08): the ISO build, the boot branding and the GUI test's OCR
 - **The ISO build compressed the host's live `/proc` into the squashfs.**

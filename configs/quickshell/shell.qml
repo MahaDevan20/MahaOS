@@ -3,14 +3,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 
-// MahaShell — the MahaDevan's OS desktop shell (Quickshell 0.3).
+// MahaShell — the MahaOS desktop shell (Quickshell 0.3).
 //
-//   quickshell -p /usr/share/mahadevanos/quickshell/shell.qml
+//   quickshell -p /usr/share/mahaos/quickshell/shell.qml
 //
 // Every popup is a layer-shell window owned by this Scope; the bar binds to the
 // same flags, so the keybindings in hyprland.lua talk to one IPC target:
 //
-//   qs -p /usr/share/mahadevanos/quickshell/shell.qml ipc call mahashell launcher
+//   qs -p /usr/share/mahaos/quickshell/shell.qml ipc call mahashell launcher
 Scope {
     // Not `shell`: Bar and every popup declare `property var shell`, and an id
     // with the same name is shadowed inside those delegates — `shell: shell`

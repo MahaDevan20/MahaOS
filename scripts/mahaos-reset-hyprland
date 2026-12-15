@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# mahaos-reset-hyprland — put the shipped desktop configuration back.
+#
+#   mahaos-reset-hyprland            (SUPER + SHIFT + ALT + R, in a terminal)
+#
+# A Hyprland config that does not parse never strands the desktop: Hyprland
+# starts on its built-in defaults, and Ctrl+Alt+F2 is a plain TTY. This script
+# is the repair step from there:
+#
+#   * every file the package ships is moved aside as <name>.broken-<stamp>
+#     (nothing is deleted),
+#   * hyprland.lua, the modules and hyprlock.conf from /etc/xdg are copied back,
+#   * a running session is reloaded.
+#
+# Files the user added themselves (an extra module, a script, their own colour
+# file) are not touched: moving the whole directory aside, which is what the
+# first version did, silently stopped a user's own module from loading.
+#
+# It is idempotent: running it on a healthy system only re-copies identical
+# files.
+set -euo pipefail
+
+XDG="${XDG_CONFIG_HOME:-$HOME/.config}"
+HYPR="$XDG/hypr"
+SHIPPED=/etc/xdg/hypr
+stamp="$(date +%Y%m%d-%H%M%S)"
+
+if [[ ! -d "$SHIPPED" ]]; then
+  echo "mahaos-reset-hyprland: $SHIPPED is missing (is mahaos-settings installed?)" >&2
+  exit 1
+fi
+
+mkdir -p "$HYPR"
+echo "==> moving the files this script replaces aside (suffix .broken-$stamp)"
+while IFS= read -r -d '' src; do
+  rel="${src#"$SHIPPED"/}"
+  dst="$HYPR/$rel"
+  [[ -e "$dst" ]] || continue
+  mkdir -p "$(dirname "$dst")"
+  mv "$dst" "$dst.broken-$stamp"
+done < <(find "$SHIPPED" -type f -print0)
+
+echo "==> restoring the shipped configuration"
+cp -a "$SHIPPED/." "$HYPR/"
+
+if command -v hyprctl >/dev/null 2>&1 && hyprctl version >/dev/null 2>&1; then
+  echo "==> reloading the running session"
+  hyprctl reload || true
+  echo "==> Hyprland reported config errors:"
+  hyprctl configerrors || true
+fi
+
+echo
+echo "Done. Restart the shell if the panel is missing:"
+echo "  pkill -x quickshell; qs -p /usr/share/mahaos/quickshell/shell.qml &"

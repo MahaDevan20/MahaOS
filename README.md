@@ -1,10 +1,12 @@
-# MahaDevan's OS
+# MahaOS
 
-**Display name:** MahaDevan's OS — **technical slug:** `mahadevanos`
+> Rename note: this project was formerly MahaDevan's OS; it is now MahaOS (slug `mahaos`). Git history is kept.
+
+**Display name:** MahaOS — **technical slug:** `mahaos`
 **Base:** Arch Linux, x86_64, UEFI-first — **Build host:** Arch-based (CachyOS/Garuda)
 
 An Arch-based distribution with a Garuda-style offline install: boot the USB, get a
-working Hyprland desktop, click **Install MahaDevan's OS**, answer a few questions,
+working Hyprland desktop, click **Install MahaOS**, answer a few questions,
 reboot into a finished Btrfs + GRUB + snapper system. Nothing is downloaded during
 the install.
 
@@ -20,11 +22,11 @@ Honest labels only: `TESTED`, `IMPLEMENTED (untested)`, `EXPERIMENTAL`, `PLANNED
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Host check and repository scaffold | `TESTED` for the scaffold; host is missing `archiso`, `devtools`, `shellcheck`, `squashfs-tools` (see `documentation/development/host-check.md`) |
-| M1 | Bootable minimal live ISO | `TESTED` — `out/mahadevanos-2026.11.21-x86_64.iso` boots under UEFI QEMU (OVMF, 4 GiB) to SDDM → Hyprland as `liveuser`, and the **safe graphics** entry boots too; evidence in `tests/evidence/2026-11-21/` |
+| M1 | Bootable minimal live ISO | `TESTED` — `out/mahaos-2026.11.21-x86_64.iso` boots under UEFI QEMU (OVMF, 4 GiB) to SDDM → Hyprland as `liveuser`, and the **safe graphics** entry boots too; evidence in `tests/evidence/2026-11-21/` |
 | M2 | Calamares offline installer + minimal desktop | `TESTED` for live autostart, the offline install pipeline (one 1024 MiB ESP + one Btrfs root, `@`/`@home`/`@log`/`@cache`/`@snapshots`, pre-unpackfs root-mount guard) and the installed-system boot (`scripts/test-boot.sh --disk`, `scripts/test-install-auto.sh`); the hand-clicked Calamares GUI walkthrough is still `IMPLEMENTED (untested)` |
 | M3 | Btrfs snapshots and recovery | `TESTED` — snapshots are created, protected and listed in GRUB, and a snapshot booted from the Snapshots submenu verified its read-only overlay and rolled back cleanly; evidence in `tests/evidence/2026-12-07/snapshots-check.txt` and `snapshot-boot.txt` |
-| M4 | Desktop experience and branding | `TESTED` on the 2026-12-08 ISO and its installed disk for the panel (bar, launcher, notifications, quick settings, clipboard, wallpaper picker, screenshot/recording, lock/unlock, crash recovery — `tests/evidence/2026-12-07/m4/`), Kitty with the MahaDevan theme and the `mhelp` hint, the Calamares GUI install including its slideshow, and the whole boot chain: graphical GRUB menu, Plymouth splash and SDDM greeter (`tests/evidence/2026-12-08/`). `IMPLEMENTED (untested)`: the battery, brightness, volume, Bluetooth and Wi-Fi controls decode real services but a VM has none of that hardware, and tray menus need a StatusNotifierItem — all listed in [the M6 real-hardware checklist](documentation/real-hardware-checklist.md) |
-| M4a | Learning material for new users | `TESTED` — three offline guides, `mhelp`, the terminal hint, `/etc/skel/practice` and the cheat-sheet launcher, all shipped by `mahadevanos-learning` |
+| M4 | Desktop experience and branding | `TESTED` on the 2026-12-08 ISO and its installed disk for the panel (bar, launcher, notifications, quick settings, clipboard, wallpaper picker, screenshot/recording, lock/unlock, crash recovery — `tests/evidence/2026-12-07/m4/`), Kitty with the MahaOS theme and the `mhelp` hint, the Calamares GUI install including its slideshow, and the whole boot chain: graphical GRUB menu, Plymouth splash and SDDM greeter (`tests/evidence/2026-12-08/`). `IMPLEMENTED (untested)`: the battery, brightness, volume, Bluetooth and Wi-Fi controls decode real services but a VM has none of that hardware, and tray menus need a StatusNotifierItem — all listed in [the M6 real-hardware checklist](documentation/real-hardware-checklist.md) |
+| M4a | Learning material for new users | `TESTED` — three offline guides, `mhelp`, the terminal hint, `/etc/skel/practice` and the cheat-sheet launcher, all shipped by `mahaos-learning` |
 | M5 | Hardware detection, profiles, optional LUKS | `EXPERIMENTAL` (`profiles/`, `installer/postinstall/60-hardware-detect.sh`) |
 
 The installer is verified by `scripts/test-install-auto.sh --install`, which now
@@ -35,7 +37,7 @@ against the Calamares 3.4.2 schema, and fails on any key Calamares would ignore;
 `linux-lts` and requires the login prompt on both. See
 `tests/install/README.md` and `documentation/known-issues.md`.
 
-An ISO is built at `out/mahadevanos-2026.12.08-x86_64.iso` (2.8 GiB, 740 packages, pinned 2026/11/01).
+An ISO is built at `out/mahaos-2026.12.15-x86_64.iso` (2.8 GiB, 740 packages, pinned 2026/11/01).
 The claim that it boots is backed by `tests/evidence/2026-12-07/` (serial logs, screenshots of the
 GRUB menu, the boot and the SDDM greeter in `installed-boot/`). The install pipeline and
 the boot of the installed disk are backed by `tests/evidence/2026-12-07/install-rehearsal.*`
@@ -64,9 +66,9 @@ sudo pacman -S --needed archiso devtools qemu-full edk2-ovmf git base-devel \
 Output lands in `out/`:
 
 ```
-out/mahadevanos-<date>-x86_64.iso
-out/mahadevanos-<date>-x86_64.iso.sha256
-out/mahadevanos-<date>-x86_64.iso.manifest.txt
+out/mahaos-<date>-x86_64.iso
+out/mahaos-<date>-x86_64.iso.sha256
+out/mahaos-<date>-x86_64.iso.manifest.txt
 out/build.log
 out/test-boot.log
 out/test-boot.png
@@ -84,7 +86,7 @@ iso/profile/   archiso profile (profiledef.sh, pacman.conf, airootfs/, efiboot/)
 iso/packages/  split package lists: base.txt desktop.txt live-only.txt firmware.txt
 iso/checks/    repo-origin and manifest checks
 installer/     Calamares settings/modules/branding + post-install shellprocess scripts
-packaging/     PKGBUILDs: mahadevanos-branding, -settings, -learning, -bootpad,
+packaging/     PKGBUILDs: mahaos-branding, -settings, -learning, -bootpad,
                calamares-config
 repo/          local pacman repo (binaries gitignored, PKGBUILDs tracked)
 configs/       hyprland, kitty, dolphin, sddm, snapper, grub, ufw, quickshell, bootpad
@@ -102,15 +104,15 @@ packages built into `repo/` — nothing is copied into the ISO by hand:
 
 | What | Where | Shipped by |
 |---|---|---|
-| Beginner command guide (navigating, files, finding, permissions, packages, disks, network, snapshots, safety) | `/usr/share/doc/mahadevanos/commands.md` | `mahadevanos-learning` |
-| Every keyboard shortcut, **generated** from `configs/hypr/hyprland.lua` | `/usr/share/doc/mahadevanos/shortcuts.md` | `mahadevanos-learning` |
-| Network guide (Ethernet, Wi-Fi applet, `nmcli`, `nmtui`, hidden networks, static IP, troubleshooting) | `/usr/share/doc/mahadevanos/network.md` | `mahadevanos-learning` |
-| `mhelp` — `mhelp commands`, `mhelp keys`, `mhelp network`, `mhelp <word>` | `/usr/bin/mhelp` | `mahadevanos-learning` |
-| One-line hint the first time a terminal opens ("Type mhelp for commands, shortcuts and network help") | `/etc/profile.d/10-mahadevanos-hint.sh` | `mahadevanos-learning` |
-| Practice folder with sample files and a README, for every new account | `/etc/skel/practice/` (and `~/practice`) | `mahadevanos-learning` |
-| Cheat-sheet and Help launcher entries (reachable from wofi, `Super + D`) | `/usr/share/applications/mahadevanos-{shortcuts,help}.desktop` | `mahadevanos-learning` |
+| Beginner command guide (navigating, files, finding, permissions, packages, disks, network, snapshots, safety) | `/usr/share/doc/mahaos/commands.md` | `mahaos-learning` |
+| Every keyboard shortcut, **generated** from `configs/hypr/hyprland.lua` | `/usr/share/doc/mahaos/shortcuts.md` | `mahaos-learning` |
+| Network guide (Ethernet, Wi-Fi applet, `nmcli`, `nmtui`, hidden networks, static IP, troubleshooting) | `/usr/share/doc/mahaos/network.md` | `mahaos-learning` |
+| `mhelp` — `mhelp commands`, `mhelp keys`, `mhelp network`, `mhelp <word>` | `/usr/bin/mhelp` | `mahaos-learning` |
+| One-line hint the first time a terminal opens ("Type mhelp for commands, shortcuts and network help") | `/etc/profile.d/10-mahaos-hint.sh` | `mahaos-learning` |
+| Practice folder with sample files and a README, for every new account | `/etc/skel/practice/` (and `~/practice`) | `mahaos-learning` |
+| Cheat-sheet and Help launcher entries (reachable from wofi, `Super + D`) | `/usr/share/applications/mahaos-{shortcuts,help}.desktop` | `mahaos-learning` |
 | Man pages (`man ls`, `man pacman`) | — | `man-db`, `man-pages` in `iso/packages/desktop.txt` |
-| `/boot` padding after every kernel upgrade and every `mkinitcpio` run | `/usr/bin/mahadevanos-padboot`, an alpm hook and a mkinitcpio post hook | `mahadevanos-bootpad` |
+| `/boot` padding after every kernel upgrade and every `mkinitcpio` run | `/usr/bin/mahaos-padboot`, an alpm hook and a mkinitcpio post hook | `mahaos-bootpad` |
 
 `shortcuts.md` is not written by hand. `scripts/gen-shortcuts.sh` reads the
 `hl.bind(...)` calls of the compositor config and the descriptions in

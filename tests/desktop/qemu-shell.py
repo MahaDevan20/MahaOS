@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the MahaDevan's OS live session in QEMU to test MahaShell (M4).
+"""Drive the MahaOS live session in QEMU to test MahaShell (M4).
 
 The shell is a graphical program, so the only honest way to test it is to boot
 the ISO, log in, act on the real Hyprland session and capture what the screen
@@ -50,7 +50,7 @@ def die(msg):
 
 
 def latest_iso():
-    isos = sorted(ISO_DIR.glob("mahadevanos-*.iso"))
+    isos = sorted(ISO_DIR.glob("mahaos-*.iso"))
     if not isos:
         die(f"no ISO in {ISO_DIR}; run scripts/build-iso.sh first")
     return isos[-1]

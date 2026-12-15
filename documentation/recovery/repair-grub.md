@@ -37,10 +37,10 @@ is missing, the wrong subvolume was mounted.
 
 ```bash
 sudo arch-chroot /target grub-install --target=x86_64-efi \
-     --efi-directory=/boot/efi --bootloader-id=mahadevanos
+     --efi-directory=/boot/efi --bootloader-id=mahaos
 ```
 
-This writes `/boot/efi/EFI/mahadevanos/grubx64.efi` **and** an NVRAM entry. For
+This writes `/boot/efi/EFI/mahaos/grubx64.efi` **and** an NVRAM entry. For
 the removable path the installer also uses (it boots even if the firmware forgets
 the entry, e.g. after a CMOS reset):
 
@@ -85,5 +85,5 @@ sudo reboot
   from the chroot, `pacman -Syu --overwrite '*'`, then step 3. Take a snapshot
   first: `sudo snapper -c root create --description "before rescue upgrade"`.
 - **Firmware boots another loader first**: `efibootmgr -v` lists the order; the
-  NVRAM entry for `mahadevanos` must exist and be first. Re-running step 2 restores
+  NVRAM entry for `mahaos` must exist and be first. Re-running step 2 restores
   it.
