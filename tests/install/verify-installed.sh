@@ -263,6 +263,10 @@ fi
 state="$(systemctl is-enabled mahaos-first-boot.service 2>/dev/null)"
 [[ "$state" == "enabled" ]] && ok "mahaos-first-boot.service is enabled" || fail "mahaos-first-boot.service is not enabled (state: ${state:-none})"
 [[ -f /opt/mahaos-offline/mahaos-offline.db.tar.gz ]] && ok "offline package repository present" || fail "offline package repository missing"
+grep -q ' nvidia-open-' /opt/mahaos-offline/OFFLINE_MANIFEST.txt \
+  && ok "offline repository ships the NVIDIA open driver" || fail "offline repository has no nvidia-open package"
+grep -q 'nvidia-drm.modeset=1' /proc/cmdline \
+  && ok "kernel command line carries nvidia-drm.modeset=1" || fail "kernel command line lacks nvidia-drm.modeset=1"
 virt="$(systemd-detect-virt 2>/dev/null || echo none)"
 echo "detected hypervisor: $virt"
 case "$virt" in

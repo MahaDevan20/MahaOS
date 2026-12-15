@@ -32,6 +32,24 @@ and a virtual audio sink, so the code cannot be exercised end to end.
 | GPU acceleration | `virtio-vga` (virgl not enabled for the test runs) | `vulkaninfo --summary`, `glxinfo -B`, and a Hyprland session with `WLR_RENDERER=vulkan` |
 | Laptop function keys (brightness, volume, media) | VM has no ACPI hotkeys for these | Press each: the same actions the keybinds run must fire |
 
+## M5 hardware detection, guest tools and NVIDIA driver
+
+Detection logic is unit-tested with fake `lspci -nn` output
+(`tests/hw/test-hw-detect.sh`). The QEMU/KVM guest-tool path is tested in the
+VM install/boot runs (log: `tests/evidence/2026-12-15/m5/`). The rows below
+cannot be proven in a QEMU guest without passthrough and are
+`IMPLEMENTED (untested)`.
+
+| Item | Status | What the VM proved | How to check on real hardware |
+|---|---|---|---|
+| NVIDIA Turing or newer (`nvidia-open` + `nvidia-open-lts`, initramfs modules, `nvidia-drm.modeset=1`) | IMPLEMENTED (untested) | Detection plan and offline package selection only (unit test) | Follow `documentation/hardware-detection.md` "Manual test on real NVIDIA hardware" steps 1-10; record GPU model, PCI ID, `nvidia-smi`, `cat /sys/module/nvidia_drm/parameters/modeset`, both-kernel boot and snapshot rollback |
+| Legacy NVIDIA (pre-Turing): keep `nouveau`, log reason | IMPLEMENTED (untested) | Detection classifies old names as legacy (unit test) | On an old NVIDIA card confirm `/var/log/mahaos/hardware.log` says legacy is AUR-only and `pacman -Q` has no `nvidia-*`; desktop comes up on nouveau |
+| Hybrid NVIDIA + Intel/AMD iGPU (`nvidia-prime`, `prime-run`) | IMPLEMENTED (untested) | Detection sets `prime=yes` and selects `nvidia-prime` (unit test) | On a hybrid laptop run `prime-run glxinfo -B`, confirm NVIDIA renderer; check the desktop still runs on the iGPU |
+| AMD / Intel GPU needs nothing extra (Mesa, Vulkan) | IMPLEMENTED (untested) | No extra package selected (unit test) | Boot on AMD and Intel machines; `glxinfo -B`/`vulkaninfo --summary` show the GPU and Hyprland starts |
+| VirtualBox guest tools (`virtualbox-guest-utils`, `xorg-xrandr`) | IMPLEMENTED (untested) | Detection selects both packages (unit test); packages are in the offline repo | Install in VirtualBox, log shows `hypervisor: virtualbox` and both packages installed, `vboxservice.service` enabled, shared clipboard/resize works |
+| VMware guest tools (`open-vm-tools` + dependency closure) | IMPLEMENTED (untested) | Detection selects the closure (unit test); packages are in the offline repo | Install in VMware, log shows `hypervisor: vmware`, `vmtoolsd.service` enabled, clipboard/time sync works |
+| First-boot service on real hardware | TESTED in QEMU guest; verify once on hardware | Marker `/var/lib/mahaos/first-boot.done` and the `first-boot setup` section exist after the first boot; service skipped on the second boot | After a real install reboot once and check the same files; `systemctl status mahaos-first-boot` shows the condition skipped on the next boot |
+
 ## M6 release steps that are not VM work
 
 - Clean build from scratch on the release host, all tests rerun (M1–M4).

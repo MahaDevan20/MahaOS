@@ -21,7 +21,9 @@ GRUB_DISTRIBUTOR="MahaOS"
 # boots with console=ttyS0: without it Plymouth picks the last console= (the
 # serial port), draws the splash there as text and leaves the screen showing the
 # plain systemd log instead of the branded splash.
-GRUB_CMDLINE_LINUX_DEFAULT="quiet splash plymouth.ignore-serial-consoles nowatchdog zswap.enabled=0"
+# `nvidia-drm.modeset=1` enables early KMS when the NVIDIA open driver is
+# installed (M5); it is inert without an NVIDIA module in the initramfs.
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash plymouth.ignore-serial-consoles nowatchdog zswap.enabled=0 nvidia-drm.modeset=1"
 GRUB_CMDLINE_LINUX=""
 
 # `linux` is the default entry, `linux-lts` stays as the recovery fallback.

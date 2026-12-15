@@ -4,7 +4,7 @@
 # from the paths in SOURCES, so the package builds in a clean chroot without network.
 pkgname=mahaos-branding
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Branding, GRUB/SDDM/Plymouth themes and system defaults for MahaOS"
 arch=('any')
 url="https://github.com/mahadevan"
