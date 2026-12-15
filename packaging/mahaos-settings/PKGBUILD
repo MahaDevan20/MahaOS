@@ -3,7 +3,7 @@
 # ~/.config always wins, and /etc/skel gets a copy for newly created accounts.
 pkgname=mahaos-settings
 pkgver=0.1.0
-pkgrel=7
+pkgrel=10
 pkgdesc="Hyprland, MahaShell (Quickshell), Kitty, Dolphin, snapper and snapshot-retention defaults for MahaOS"
 arch=('any')
 url="https://github.com/mahadevan"
@@ -88,6 +88,18 @@ package() {
     "$pkgdir/usr/lib/systemd/system/mahaos-snapshot-guard.service"
   install -Dm644 "$srcdir/configs/snapshot-guard/mahaos-snapshot-guard.timer" \
     "$pkgdir/usr/lib/systemd/system/mahaos-snapshot-guard.timer"
+
+  # M5 hardware detection: the detection library, the apply helper, the
+  # first-boot service and its script. postinstall/50-hardware-detect.sh sources
+  # both libraries during install; mahaos-first-boot runs once on first boot.
+  install -Dm644 "$srcdir/configs/hardware/hw-detect.sh" \
+    "$pkgdir/usr/share/mahaos/hw-detect.sh"
+  install -Dm644 "$srcdir/configs/hardware/hw-apply.sh" \
+    "$pkgdir/usr/share/mahaos/hw-apply.sh"
+  install -Dm755 "$srcdir/scripts/mahaos-first-boot" \
+    "$pkgdir/usr/bin/mahaos-first-boot"
+  install -Dm644 "$srcdir/configs/systemd/mahaos-first-boot.service" \
+    "$pkgdir/usr/lib/systemd/system/mahaos-first-boot.service"
 
   # MIT requires the license text to travel with the package.
   install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

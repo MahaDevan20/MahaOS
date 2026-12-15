@@ -48,11 +48,40 @@ log "ISO label: $label"
 # --- 1. Package list -------------------------------------------------------
 "$PROJECT_ROOT/scripts/generate-package-list.sh"
 
+# --- 1b. Offline repository on the ISO (M5) --------------------------------
+# Guest tools and the NVIDIA open driver are installed by the offline hardware
+# detection from /opt/mahaos-offline. Build the small pinned Arch package repo
+# if it is not there yet.
+if [[ ! -f "$REPO_DIR/offline/mahaos-offline.db.tar.gz" ]]; then
+  log "offline package repository missing; building it"
+  "$PROJECT_ROOT/scripts/build-offline-repo.sh"
+fi
+[[ -f "$REPO_DIR/offline/mahaos-offline.db.tar.gz" ]] ||
+  die "offline repository was not built ($REPO_DIR/offline)"
+
 # --- 2. Working copy of the profile ---------------------------------------
 log "preparing working profile in $WORK_PROFILE"
 rm -rf "$WORK_PROFILE"
 mkdir -p "$BUILD_DIR"
 cp -a "$PROFILE_SRC" "$WORK_PROFILE"
+
+# Ship the offline repository inside the live squashfs (and therefore inside
+# the installed system, so the first-boot service can use it too).
+log "adding the offline package repository to the profile"
+mkdir -p "$WORK_PROFILE/airootfs/opt/mahaos-offline"
+cp -a "$REPO_DIR/offline/OFFLINE_MANIFEST.txt" "$WORK_PROFILE/airootfs/opt/mahaos-offline/"
+cp -a "$REPO_DIR/offline"/mahaos-offline.db* "$WORK_PROFILE/airootfs/opt/mahaos-offline/"
+cp -a "$REPO_DIR/offline"/mahaos-offline.files* "$WORK_PROFILE/airootfs/opt/mahaos-offline/" 2>/dev/null || true
+# Every file listed in the manifest must exist and match its SHA-256; only
+# these files are shipped (the cache may hold packages from another build mode).
+while read -r name ver filename sha; do
+  [[ -n "$name" && "$name" != \#* ]] || continue
+  [[ -f "$REPO_DIR/offline/$filename" ]] ||
+    die "offline repo is missing $filename ($name $ver)"
+  [[ "$(sha256sum "$REPO_DIR/offline/$filename" | awk '{print $1}')" == "$sha" ]] ||
+    die "offline repo SHA-256 mismatch for $filename"
+  cp -a "$REPO_DIR/offline/$filename" "$WORK_PROFILE/airootfs/opt/mahaos-offline/"
+done <"$REPO_DIR/offline/OFFLINE_MANIFEST.txt"
 
 # Rewrite the local repo server path so the build works from any checkout, and
 # substitute the archive date: pacman expands only $repo and $arch, so a pinned

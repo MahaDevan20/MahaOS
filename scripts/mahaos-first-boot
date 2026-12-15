@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# MahaOS first-boot hardware setup (M5).
+#
+# Runs once on the first boot of an installed system (mahaos-first-boot.service,
+# ConditionPathExists=!/var/lib/mahaos/first-boot.done). It repeats the hardware
+# detection from install time, idempotently, to catch anything that could not be
+# decided in the chroot; then marks first boot done. It never fails the boot.
+set -uo pipefail
+
+export LC_ALL=C
+PATH="/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin"
+
+LOG_DIR=/var/log/mahaos
+LOG="$LOG_DIR/hardware.log"
+MARKER_DIR=/var/lib/mahaos
+MARKER="$MARKER_DIR/first-boot.done"
+mkdir -p "$LOG_DIR" "$MARKER_DIR"
+
+if [[ -f "$MARKER" ]]; then
+  exit 0
+fi
+
+log() { printf '%s\n' "$*" >>"$LOG"; }
+
+log "=== MahaOS first-boot setup: $(date -u +%FT%TZ) ==="
+
+# shellcheck source=configs/hardware/hw-detect.sh
+if ! source /usr/share/mahaos/hw-detect.sh; then
+  log "WARNING: /usr/share/mahaos/hw-detect.sh missing; skipping detection"
+  echo "done" >"$MARKER"
+  exit 0
+fi
+# shellcheck source=configs/hardware/hw-apply.sh
+if ! source /usr/share/mahaos/hw-apply.sh; then
+  log "WARNING: /usr/share/mahaos/hw-apply.sh missing; skipping apply"
+  echo "done" >"$MARKER"
+  exit 0
+fi
+
+lspci_text="$(lspci -nn 2>/dev/null || true)"
+virt_raw="$(systemd-detect-virt 2>/dev/null || echo none)"
+plan="$(hw_plan "$lspci_text" "$virt_raw" 2>/dev/null || true)"
+if [[ -n "$plan" ]]; then
+  hw_apply_plan "$LOG" "$plan" || log "WARNING: hardware plan apply returned an error"
+else
+  log "WARNING: hardware detection produced no plan"
+fi
+
+log "=== first-boot setup complete ==="
+printf 'done\n' >"$MARKER"
+exit 0

@@ -1,0 +1,13 @@
+[Unit]
+Description=MahaOS first-boot hardware setup
+Documentation=file:///usr/share/doc/mahaos/real-hardware.md
+After=local-fs.target systemd-udevd.service
+ConditionPathExists=!/var/lib/mahaos/first-boot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/mahaos-first-boot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

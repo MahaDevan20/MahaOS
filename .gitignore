@@ -48,3 +48,6 @@ tests/evidence/
 .cloud-attachments/
 .freebuff/
 repo/x86_64/*
+
+# Offline package cache for the ISO (built by scripts/build-offline-repo.sh)
+/repo/offline/

@@ -7,3 +7,6 @@ configs/quickshell
 scripts/mahaos-snapshot-guard
 LICENSE
 scripts/mahaos-reset-hyprland
+configs/hardware
+configs/systemd
+scripts/mahaos-first-boot

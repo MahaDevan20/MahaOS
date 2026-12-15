@@ -249,6 +249,49 @@ printf 'snapper -c root list (unprivileged): %s\n' "$(head -2 <<<"$snapper_list_
 # No live-only leftovers from the installer, either.
 [ ! -e /usr/lib/mahaos ] && ok "no /usr/lib/mahaos kernel stash" || fail "kernel stash left behind"
 
+echo "--- M5 hardware detection and guest tools"
+[[ -x /usr/bin/mahaos-first-boot ]] && ok "mahaos-first-boot installed" || fail "mahaos-first-boot missing"
+[[ -f /usr/share/mahaos/hw-detect.sh ]] && ok "hardware detection library installed" || fail "hw-detect.sh missing"
+[[ -f /usr/share/mahaos/hw-apply.sh ]] && ok "hardware apply helper installed" || fail "hw-apply.sh missing"
+[[ -f /var/log/mahaos/hardware.log ]] && ok "hardware detection log exists" || fail "hardware.log missing"
+if [[ -f /var/log/mahaos/hardware.log ]]; then
+  grep -q '^hypervisor:' /var/log/mahaos/hardware.log && ok "hardware log records the hypervisor" || fail "hardware log has no hypervisor line"
+  grep -q '^GPU vendors:' /var/log/mahaos/hardware.log && ok "hardware log records the GPU vendors" || fail "hardware log has no GPU vendors line"
+  grep -q '=== MahaOS first-boot setup' /var/log/mahaos/hardware.log && ok "first-boot service ran and logged" || fail "first-boot service did not log a run"
+fi
+[[ -f /var/lib/mahaos/first-boot.done ]] && ok "first-boot service wrote its marker" || fail "first-boot marker missing"
+state="$(systemctl is-enabled mahaos-first-boot.service 2>/dev/null)"
+[[ "$state" == "enabled" ]] && ok "mahaos-first-boot.service is enabled" || fail "mahaos-first-boot.service is not enabled (state: ${state:-none})"
+[[ -f /opt/mahaos-offline/mahaos-offline.db.tar.gz ]] && ok "offline package repository present" || fail "offline package repository missing"
+virt="$(systemd-detect-virt 2>/dev/null || echo none)"
+echo "detected hypervisor: $virt"
+case "$virt" in
+  qemu|kvm)
+    for pkg in qemu-guest-agent spice-vdagent; do
+      pacman -Q "$pkg" >/dev/null 2>&1 && ok "$pkg installed for the QEMU guest" || fail "$pkg missing in the QEMU guest"
+    done
+    for unit in qemu-guest-agent.service spice-vdagentd.service; do
+      if [[ -L "/etc/systemd/system/multi-user.target.wants/$unit" ]] ||
+         [[ "$(systemctl is-enabled "$unit" 2>/dev/null)" == "enabled" ]]; then
+        ok "$unit enabled for boot"
+      else
+        fail "$unit is not enabled for boot"
+      fi
+    done
+    ;;
+  oracle)
+    pacman -Q virtualbox-guest-utils >/dev/null 2>&1 && ok "virtualbox-guest-utils installed" || fail "virtualbox-guest-utils missing"
+    ;;
+  vmware)
+    pacman -Q open-vm-tools >/dev/null 2>&1 && ok "open-vm-tools installed" || fail "open-vm-tools missing"
+    ;;
+esac
+if compgen -G '/var/lib/pacman/local/nvidia-*' >/dev/null; then
+  echo "note: NVIDIA packages installed: $(pacman -Qs '^nvidia-(open|utils|open-lts|lts|dkms)' | awk '/^local/ {print $2}') "
+else
+  ok "no NVIDIA driver stack installed on this non-NVIDIA GPU"
+fi
+
  echo "--- installed system identity and filesystems"
 cat /etc/os-release
 grep -qx 'NAME="MahaOS"' /etc/os-release && ok "os-release NAME is MahaOS" || fail "os-release NAME is not MahaOS"

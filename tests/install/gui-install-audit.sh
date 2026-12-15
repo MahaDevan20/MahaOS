@@ -103,6 +103,19 @@ mkdir -p "$TARGET"
 if ! mountpoint -q "$TARGET"; then
   mount -o "ro,subvol=$root_subvol" "${DISK}2" "$TARGET" || fail "cannot mount ${DISK}2 subvol $root_subvol read-only"
 fi
+# /var/log is its own subvolume (@log) on MahaOS; without mounting it here the
+# audit would look at an empty /var/log on the root subvolume and miss
+# /var/log/mahaos/hardware.log written during the install.
+log_subvol=$(awk '
+  /^btrfsSubvolumes:/{f=1;next} f&&/^[^[:space:]#]/{f=0}
+  f&&/mountPoint:/{line=$0; sub(/^[[:space:]]*-?[[:space:]]*mountPoint:[[:space:]]*/,"",line); gsub(/["[:space:]]/,"",line); mp=line}
+  f&&/subvolume:/{line=$0; sub(/^[[:space:]]*subvolume:[[:space:]]*/,"",line); gsub(/["[:space:]]/,"",line); if (mp=="/var/log") print line}
+' "$CONF/mount.conf")
+log_subvol=${log_subvol:-/@log}
+echo "log subvolume from mount.conf: $log_subvol"
+mkdir -p "$TARGET/var/log"
+mount -o "ro,subvol=$log_subvol" "${DISK}2" "$TARGET/var/log" \
+  || fail "cannot mount subvol $log_subvol at /var/log"
 # The ESP is its own filesystem; without this the audit would look for GRUB in
 # an empty /boot/efi directory.
 mkdir -p "$TARGET/boot/efi"
@@ -487,10 +500,46 @@ else
   fail "no Hyprland log found; cannot prove the shipped config was read"
 fi
 
+echo "--- M5 hardware detection on the target"
+[[ -s "$TARGET/opt/mahaos-offline/mahaos-offline.db.tar.gz" ]] \
+  && ok "target has the offline package repository" || fail "target lacks /opt/mahaos-offline"
+[[ -s "$TARGET/usr/share/mahaos/hw-detect.sh" ]] && ok "target has hw-detect.sh" || fail "target lacks hw-detect.sh"
+[[ -s "$TARGET/usr/share/mahaos/hw-apply.sh" ]] && ok "target has hw-apply.sh" || fail "target lacks hw-apply.sh"
+if [[ -s "$TARGET/var/log/mahaos/hardware.log" ]]; then
+  grep -q '^hypervisor: qemu' "$TARGET/var/log/mahaos/hardware.log" \
+    && ok "install-time detection saw the QEMU hypervisor" || fail "hardware.log lacks hypervisor: qemu"
+  grep -q '^GPU vendors:' "$TARGET/var/log/mahaos/hardware.log" \
+    && ok "hardware.log records GPU vendors" || fail "hardware.log lacks GPU vendors"
+  grep -q 'ok: installed qemu-guest-agent spice-vdagent' "$TARGET/var/log/mahaos/hardware.log" \
+    && ok "install-time detection installed the QEMU guest tools offline" \
+    || fail "hardware.log does not show qemu-guest-agent/spice-vdagent installed"
+else
+  fail "target lacks /var/log/mahaos/hardware.log"
+fi
+compgen -G "$TARGET/var/lib/pacman/local/qemu-guest-agent-*" >/dev/null \
+  && ok "qemu-guest-agent is in the target package database" || fail "qemu-guest-agent is not installed in the target"
+compgen -G "$TARGET/var/lib/pacman/local/spice-vdagent-*" >/dev/null \
+  && ok "spice-vdagent is in the target package database" || fail "spice-vdagent is not installed in the target"
+[[ -L "$TARGET/etc/systemd/system/multi-user.target.wants/mahaos-first-boot.service" ]] \
+  && ok "mahaos-first-boot.service is enabled in the target" || fail "mahaos-first-boot.service is not enabled in the target"
+for unit in qemu-guest-agent.service spice-vdagentd.service; do
+  [[ -L "$TARGET/etc/systemd/system/multi-user.target.wants/$unit" ]] \
+    && ok "$unit is enabled for boot in the target" \
+    || fail "$unit is not enabled for boot in the target"
+done
+if compgen -G "$TARGET/var/lib/pacman/local/nvidia-*" >/dev/null; then
+  fail "an NVIDIA driver package was installed for the non-NVIDIA virtio GPU"
+else
+  ok "no NVIDIA driver installed for the non-NVIDIA virtio GPU"
+fi
+
 echo "--- live-only artefacts must be gone"
 for p in etc/calamares usr/bin/calamares usr/local/bin/mahaos-installer; do
   [[ -e "$TARGET/$p" ]] && fail "$p is still present in the target" || ok "no $p in the target"
 done
+
+# /var/log stays mounted until here: the M5 hardware.log check below reads it.
+umount "$TARGET/var/log" 2>/dev/null || true
 
 echo
 if (( rc == 0 )); then
