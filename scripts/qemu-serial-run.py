@@ -109,7 +109,10 @@ if GRUB_DOWN >= 0:
     # The menu is printed on the serial console; wait for it, then pick an entry
     # with real ANSI arrow keys so the selection is exactly what a user does.
     if wait_for([b"MahaDevan OS", b"GNU GRUB"], LOGIN_TIMEOUT, "GRUB menu"):
-        time.sleep(1.0)
+        # "GNU GRUB version" is printed before the entry list is drawn; arrow
+        # keys sent in that gap are lost and GRUB boots the default entry.
+        wait_for([b"with Linux", b"Snapshots"], 20, "GRUB menu entries")
+        time.sleep(0.5)
         for _ in range(GRUB_DOWN):
             sock.sendall(b"\x1b[B")  # Down
             time.sleep(0.4)

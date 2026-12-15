@@ -4,7 +4,7 @@
 # from the paths in SOURCES, so the package builds in a clean chroot without network.
 pkgname=mahadevanos-branding
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Branding, GRUB/SDDM/Plymouth themes and system defaults for MahaDevan's OS"
 arch=('any')
 url="https://github.com/mahadevan"

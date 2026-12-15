@@ -12,9 +12,16 @@ bg_sprite.SetX(0);
 bg_sprite.SetY(0);
 bg_sprite.SetZ(-100);
 
+# Size the logo from the screen instead of using the PNG's own pixels: at
+# 1280x800 the unscaled card ran into the wordmark in background.png and clipped
+# it (tests/evidence/2026-12-08/installed-boot/005-t10s.png). Half the screen
+# height keeps the artwork around it clear from 720p to 4K.
 logo_w = logo.GetWidth();
 logo_h = logo.GetHeight();
-logo_sprite = Sprite(logo);
-logo_sprite.SetX((screen_w - logo_w) / 2);
-logo_sprite.SetY((screen_h - logo_h) / 2);
+logo_h_target = Math.Int(screen_h * 0.46);
+logo_w_target = Math.Int(logo_h_target * logo_w / logo_h);
+logo_scaled = logo.Scale(logo_w_target, logo_h_target);
+logo_sprite = Sprite(logo_scaled);
+logo_sprite.SetX((screen_w - logo_w_target) / 2);
+logo_sprite.SetY((screen_h - logo_h_target) / 2);
 logo_sprite.SetZ(10);

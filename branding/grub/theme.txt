@@ -41,11 +41,14 @@ terminal-height: "70%"
     color = "#23ebd1"
 }
 
+# The hint sits under the artwork in background.png, not over it: at 80% it landed
+# on top of the logo wordmark and both lines were unreadable
+# (tests/evidence/2026-12-08/installed-boot/002-t4s.png).
 + label {
     left = 12%
-    top = 80%
+    top = 90%
     width = 900
-    height = 60
+    height = 30
     text = "Use the Snapshots submenu to boot a previous system state."
     font = "Unifont Regular 16"
     color = "#6b7d8f"

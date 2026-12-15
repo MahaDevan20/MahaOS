@@ -170,7 +170,9 @@ gui key alt-n
 expect summary 'Erase disk' 120
 say "--- summary page text"
 text_of summary | sed -n '1,25p' | tee -a "$LOG" >&2
-if ! text_of summary | grep -qiE 'install .*on new btrfs'; then
+# tesseract reads the summary line as "on new brfs system partition" (it drops
+# the t in btrfs), so the check accepts both spellings; the page itself is fine.
+if ! text_of summary | grep -qiE 'install .*on new bt?rfs'; then
   step_fail "summary does not describe the Btrfs install; the partition page choice was not 'Erase disk'"
 fi
 step_ok "summary shows the erase-disk install plan"

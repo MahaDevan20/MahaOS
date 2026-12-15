@@ -175,6 +175,26 @@ def matches(text, needle):
     return re.sub(r"\s+", "", needle).lower() in re.sub(r"\s+", "", text).lower()
 
 
+def ocr_sparse(png):
+    """OCR the screen again with psm 11 (sparse text) for the matcher.
+
+    psm 6 treats the Calamares partition page as one text block and glues the
+    radio glyph to its label: 'Erase disk' comes back as 'o [@] CFrasedisk' and no
+    needle can match it. psm 11 reads the same screen as separate words, which
+    matches() then joins back, so the page is recognised for what it is instead of
+    being reported as never reached (2026-12-08 GUI run).
+    """
+    if not os.path.exists(png):
+        return ""
+    result = subprocess.run(
+        ["tesseract", png, "stdout", "--psm", "11"],
+        capture_output=True,
+        text=True,
+        errors="replace",
+    )
+    return result.stdout
+
+
 def wait_text(mon, out_png, needle, timeout=180):
     """Poll the screen until needle appears; returns the last OCR text."""
     deadline = time.time() + timeout
@@ -183,6 +203,11 @@ def wait_text(mon, out_png, needle, timeout=180):
         text = dump(mon, out_png)
         if matches(text, needle):
             return text
+        # Return the text that matched: the caller re-checks the return value, so
+        # handing back the psm 6 text after a psm 11 match would still time out.
+        sparse = ocr_sparse(out_png)
+        if matches(sparse, needle):
+            return sparse
         time.sleep(2)
     return text
 

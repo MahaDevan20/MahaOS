@@ -1,7 +1,10 @@
 # snapper root configuration for MahaDevan's OS.
 #
-# Installed by mahadevanos-settings to /etc/snapper/configs/root and re-tuned by
-# installer/postinstall/40-snapshots.sh.
+# Shipped by mahadevanos-settings as /usr/share/mahadevanos/defaults/snapper-root
+# and installed to /etc/snapper/configs/root by installer/postinstall/40-snapshots.sh,
+# which then re-tunes it. It is deliberately NOT in /etc of the live ISO: a live
+# snapper configuration makes snap-pac run inside the build chroot, where it
+# cannot work.
 #
 # Layout (the one documented on the Arch Wiki and used by Garuda): snapshots of /
 # live in the @snapshots subvolume mounted at /.snapshots, so a rollback of @

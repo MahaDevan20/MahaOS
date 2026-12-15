@@ -94,6 +94,18 @@ status="${PIPESTATUS[0]}"
 set -e
 (( status == 0 )) || die "mkarchiso failed (exit $status); see $BUILD_LOG"
 
+# mkarchiso unmounts the chroot's /proc through arch-chroot and never checks the
+# result. When something still holds it -- a pacman post-transaction hook that
+# outlived its transaction, which is exactly what happened on 2026-12-08 -- the
+# umount fails with "target is busy", mkarchiso carries on, and mksquashfs
+# compresses the host's live /proc into the image, /proc/kcore (140 TB) included.
+# The build then crawls for hours and ships host process state. Refuse that image.
+if grep -q 'target is busy' "$BUILD_LOG" || grep -q 'airootfs/proc/' "$BUILD_LOG"; then
+  die "the chroot's /proc was still mounted when mkarchiso built the squashfs
+     ('target is busy' in $BUILD_LOG), so the image contains the host's live /proc.
+     Check which pacman hook held the mount before rebuilding."
+fi
+
 [[ -f "$iso_file" ]] || die "mkarchiso reported success but $iso_file is missing"
 
 # --- 4. Manifest -----------------------------------------------------------

@@ -4,6 +4,44 @@ All notable changes to MahaDevan's OS. Format loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed (2026-12-08): the ISO build, the boot branding and the GUI test's OCR
+- **The ISO build compressed the host's live `/proc` into the squashfs.**
+  `mahadevanos-settings` installed `/etc/snapper/configs/root`, so the live ISO
+  carried an active snapper configuration. During `pacstrap` snap-pac's
+  post-transaction hook ran inside the build chroot, where snapper cannot
+  snapshot anything, failed with `fatal library error, lookup self`, and left a
+  process holding the chroot's `/proc`. arch-chroot's `umount` then failed with
+  `target is busy`; mkarchiso does not check that result and went on to compress
+  `/proc` — including `/proc/kcore`, which reports 140 TB — into the image. The
+  build sat at 8 % for 45 minutes with the sfs already at 7.2 GB
+  (`build/logs/proc-busy-diag.txt` shows mksquashfs holding
+  `airootfs/proc/kcore`). The configuration is now a staged default
+  (`/usr/share/mahadevanos/defaults/snapper-root`) that
+  `installer/postinstall/40-snapshots.sh` installs into the target, so the build
+  chroot never has a snapper configuration, and `scripts/build-iso.sh` now fails
+  the build when its log shows `target is busy` or `airootfs/proc/`. The same
+  ISO rebuilt in about ten minutes with zero `/proc` entries.
+- **The GRUB menu's hint line sat on top of the artwork.** The
+  "Use the Snapshots submenu…" label was at 80 % screen height, exactly where
+  `background.png` draws the logo wordmark, so both were unreadable
+  (`tests/evidence/2026-12-08/installed-boot/002-t4s.png`). It is at 90 % now.
+- **The Plymouth logo was a fixed pixel size.** At 1280x800 the card clipped the
+  wordmark in the background (`…/installed-boot/005-t10s.png`); it is now scaled
+  to 46 % of the screen height, so the artwork stays clear from 720p to 4K.
+- **The GUI install test could not see two pages it was looking at.**
+  `scripts/qemu-gui.py` matched only `--psm 6` OCR, which reads the partition
+  page's radio row as `o [@] CFrasedisk` and never matched `Erase disk`; a second
+  pass with `--psm 11` is matched too, and the text that matched is what gets
+  returned (the caller re-checks it). `test-install-gui.sh` also demanded the
+  literal `btrfs` on the summary page, which OCR reads as `brfs`; that check now
+  accepts both spellings.
+- **`--boot-installed --kernel both` sometimes booted the wrong kernel.**
+  `scripts/qemu-serial-run.py` sent the GRUB arrow keys as soon as the title
+  `GNU GRUB` appeared, before GRUB drew the entry list; in one run the keys were
+  lost and the default kernel booted when entry 3 (linux-lts) was asked for. The
+  driver now waits for the entry text (`with Linux`) before it sends keys, and
+  the two-kernel boot passes in one run.
+
 ### Fixed (2026-12-07): what booting the first M4 ISO found
 Everything below was invisible to the offline checks and only showed up with the
 shell running in a QEMU guest (`tests/desktop/qemu-shell.py`,

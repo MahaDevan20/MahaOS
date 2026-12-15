@@ -38,6 +38,17 @@ install -d -m 750 /.snapshots
 
 # @snapshots is already mounted, so only create the configuration; never let
 # snapper create a second subvolume over the mounted one.
+#
+# The tuned configuration ships as a staged default
+# (/usr/share/mahadevanos/defaults/snapper-root) rather than as
+# /etc/snapper/configs/root: a live snapper configuration in the ISO made
+# snap-pac's pacman hook run inside the build chroot, where snapper cannot
+# snapshot anything, and that failure kept /proc busy while mkarchiso compressed
+# the airootfs. The target gets it here, where /.snapshots is a real subvolume.
+if [[ ! -f "/etc/snapper/configs/$CONFIG" && -f /usr/share/mahadevanos/defaults/snapper-root ]]; then
+  install -Dm644 /usr/share/mahadevanos/defaults/snapper-root "/etc/snapper/configs/$CONFIG"
+  echo ":: [mahadevanos] installed the tuned snapper config for /"
+fi
 if [[ ! -f "/etc/snapper/configs/$CONFIG" ]]; then
   "${SNAPPER[@]}" -c "$CONFIG" create-config / || true
 fi

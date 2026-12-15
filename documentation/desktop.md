@@ -1,13 +1,17 @@
 # Desktop (M4): MahaShell, Hyprland modules, greeter and boot splash
 
-Status: the shell itself is `TESTED` on the live 2026-12-07 ISO — every panel
-surface was exercised in a QEMU guest and the screenshots and serial logs are in
-`tests/evidence/2026-12-07/m4/`; the offline checks (`tests/desktop/check-shell.sh`,
-62 checks) also pass. Not yet photographed: the installed system's GRUB theme and
-Plymouth splash (their fixes are `IMPLEMENTED (untested)` until a rebuilt ISO is
-booted — see known-issues 67 and 68), and the tray menus, which need a
-StatusNotifierItem to exist at all. The beginner-facing version ships as
-`/usr/share/doc/mahadevanos/desktop.md` (`mhelp desktop`).
+Status: `TESTED` on the 2026-12-08 ISO and on the disk installed from it. The
+shell's every panel surface was exercised in a QEMU guest
+(`tests/evidence/2026-12-07/m4/`), and the boot chain was photographed end to end
+on the installed disk — graphical GRUB menu, Plymouth splash, SDDM greeter — in
+`tests/evidence/2026-12-08/installed-boot-final/`; the Calamares GUI install and
+its slideshow are in `tests/evidence/2026-12-08/gui-final/`. The offline checks
+(`tests/desktop/check-shell.sh`, 62 checks) also pass. Still `IMPLEMENTED
+(untested)`: the tray menus, which need a StatusNotifierItem to exist at all, and
+the battery/brightness/volume/Bluetooth/Wi-Fi controls, which need hardware a VM
+does not have — the list is in
+[`real-hardware-checklist.md`](real-hardware-checklist.md). The beginner-facing
+version ships as `/usr/share/doc/mahadevanos/desktop.md` (`mhelp desktop`).
 
 ## What starts, and from where
 
