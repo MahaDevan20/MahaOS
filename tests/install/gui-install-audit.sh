@@ -533,6 +533,23 @@ else
   ok "no NVIDIA driver installed for the non-NVIDIA virtio GPU"
 fi
 
+echo "--- M5 optional setup profiles tool on the target"
+[[ -x "$TARGET/usr/bin/mahaos-setup" ]] && ok "target has mahaos-setup" || fail "target lacks mahaos-setup"
+if setup_out="$(chroot "$TARGET" /usr/bin/mahaos-setup --list 2>&1)"; then
+  grep -qw 'aur-yay-bin' <<<"$setup_out" \
+    && ok "mahaos-setup --list works inside the target" || fail "mahaos-setup --list printed no profiles"
+else
+  fail "mahaos-setup --list fails inside the target"
+fi
+if setup_help="$(chroot "$TARGET" /usr/bin/mhelp setup 2>&1)"; then
+  grep -q 'mahaos-setup' <<<"$setup_help" \
+    && ok "mhelp setup works inside the target (offline)" || fail "mhelp setup printed no mahaos-setup guide"
+else
+  fail "mhelp setup fails inside the target"
+fi
+grep -q 'mahaos-setup' "$TARGET/usr/share/doc/mahaos/commands.md" \
+  && ok "target commands.md documents mahaos-setup" || fail "target commands.md lacks mahaos-setup"
+
 echo "--- live-only artefacts must be gone"
 for p in etc/calamares usr/bin/calamares usr/local/bin/mahaos-installer; do
   [[ -e "$TARGET/$p" ]] && fail "$p is still present in the target" || ok "no $p in the target"

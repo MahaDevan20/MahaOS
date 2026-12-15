@@ -1,0 +1,390 @@
+#!/usr/bin/env bash
+# mahaos-setup -- optional post-install profiles for MahaOS (M5 part 3).
+#
+#   mahaos-setup                 text menu: choose a profile
+#   mahaos-setup --list          list every profile and the packages it installs
+#   mahaos-setup --profile NAME  run one profile (asks for confirmation)
+#   mahaos-setup --profile NAME --yes     skip the confirmation (scripted use)
+#   mahaos-setup --profile NAME --dry-run show the commands, change nothing
+#
+# Profiles install from the normal Arch mirrors; nothing here is part of the
+# base ISO. Each profile prints what it installs, asks for confirmation and
+# takes a snapper snapshot before changing anything. The optional aur-yay-bin
+# profile builds yay-bin from the AUR as the normal user (never as root) and
+# carries a clear unreviewed-code warning.
+set -uo pipefail
+
+DRY_RUN=0
+ASSUME_YES=0
+LIST=0
+PROFILE=""
+
+PACMAN="${MAHAOS_SETUP_PACMAN:-pacman}"
+SNAPPER="${MAHAOS_SETUP_SNAPPER:-snapper}"
+SYSTEMCTL="${MAHAOS_SETUP_SYSTEMCTL:-systemctl}"
+SUDO="${MAHAOS_SETUP_SUDO:-sudo}"
+MKINITCPIO="${MAHAOS_SETUP_MKINITCPIO:-mkinitcpio}"
+GRUB_MKCONFIG="${MAHAOS_SETUP_GRUB_MKCONFIG:-grub-mkconfig}"
+USERMOD="${MAHAOS_SETUP_USERMOD:-usermod}"
+AUR_URL="${MAHAOS_SETUP_AUR_URL:-https://aur.archlinux.org/yay-bin.git}"
+GIT="${MAHAOS_SETUP_GIT:-git}"
+MAKEPKG="${MAHAOS_SETUP_MAKEPKG:-makepkg}"
+PACMAN_CONF="${MAHAOS_SETUP_PACMAN_CONF:-/etc/pacman.conf}"
+FSTAB_PACMAN_CONF="/etc/pacman.conf"
+
+say()  { printf '%s\n' "$*"; }
+log()  { printf '==> %s\n' "$*"; }
+warn() { printf 'WARN: %s\n' "$*" >&2; }
+die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+profile_names() {
+  printf '%s\n' gaming dev virtualization ai zen-kernel aur-yay-bin
+}
+
+profile_description() {
+  case "$1" in
+    gaming)        printf 'Gaming (Steam, Lutris, GameMode, MangoHud, Wine, gamescope)\n' ;;
+    dev)           printf 'Development (docker, podman, git, github-cli, python, nodejs, rustup, jdk, editors)\n' ;;
+    virtualization) printf 'Virtualization (QEMU/KVM, libvirt, virt-manager)\n' ;;
+    ai)            printf 'AI runtime (ollama, no model weights bundled; models are explicit large downloads)\n' ;;
+    zen-kernel)    printf 'Zen kernel (linux-zen; linux stays default, linux-lts stays fallback)\n' ;;
+    aur-yay-bin)   printf 'Optional AUR helper (builds yay-bin from AUR as a user build, never as root)\n' ;;
+    *) return 1 ;;
+  esac
+}
+
+profile_packages() {
+  case "$1" in
+    gaming)
+      printf '%s\n' steam lutris gamemode lib32-gamemode mangohud lib32-mangohud \
+        wine wine-mono wine-gecko winetricks gamescope goverlay vulkan-tools
+      ;;
+    dev)
+      printf '%s\n' docker docker-compose docker-buildx podman buildah \
+        base-devel git github-cli python python-pip uv nodejs npm bun rustup \
+        go jdk-openjdk neovim tmux zellij ripgrep fd bat fzf eza jq yq shellcheck
+      ;;
+    virtualization)
+      printf '%s\n' qemu-full libvirt virt-manager virt-viewer edk2-ovmf \
+        swtpm dnsmasq iptables-nft
+      ;;
+    ai)
+      printf '%s\n' ollama python-pip
+      ;;
+    zen-kernel)
+      printf '%s\n' linux-zen linux-zen-headers
+      ;;
+    aur-yay-bin)
+      printf '%s\n' yay-bin
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+target_user() {
+  if [[ $EUID -eq 0 ]]; then
+    printf '%s' "${SUDO_USER:-root}"
+  else
+    printf '%s' "${USER:-$(id -un)}"
+  fi
+}
+
+# Run a command as root. In --dry-run mode only print it.
+run_root() {
+  if [[ $EUID -eq 0 ]]; then
+    if (( DRY_RUN )); then say "[dry-run] $*"; return 0; fi
+    "$@"
+  else
+    if (( DRY_RUN )); then say "[dry-run] $SUDO $*"; return 0; fi
+    "$SUDO" "$@"
+  fi
+}
+
+# run_as_user <user> <cmd...>: run as the normal user, never root. If the script
+# itself is running as root, drop privileges with runuser; otherwise run directly.
+run_as_user() {
+  local user="$1"; shift
+  if (( DRY_RUN )); then
+    if [[ $EUID -eq 0 ]]; then
+      say "[dry-run] runuser -u $user -- $*"
+    else
+      say "[dry-run] $*"
+    fi
+    return 0
+  fi
+  if [[ $EUID -eq 0 ]]; then
+    runuser -u "$user" -- "$@"
+  else
+    "$@"
+  fi
+}
+
+snapshot_pre() {
+  local label="$1"
+  log "taking a pre-change snapshot (profile: $label)"
+  if (( DRY_RUN )); then
+    if [[ $EUID -eq 0 ]]; then
+      say "[dry-run] $SNAPPER --no-dbus -c root create --description profile: $label --cleanup-algorithm number"
+    else
+      say "[dry-run] $SUDO $SNAPPER --no-dbus -c root create --description profile: $label --cleanup-algorithm number"
+    fi
+    return 0
+  fi
+  if ! command -v "$SNAPPER" >/dev/null 2>&1; then
+    warn "snapper is not installed; continuing WITHOUT a rollback snapshot"
+    return 0
+  fi
+  run_root "$SNAPPER" --no-dbus -c root create \
+    --description "profile: $label" --cleanup-algorithm number >/dev/null ||
+    warn "snapshot failed; continuing WITHOUT a rollback snapshot"
+}
+
+confirm() {
+  local prompt="$1" reply
+  if (( ASSUME_YES )); then
+    return 0
+  fi
+  printf '%s [y/N] ' "$prompt"
+  read -r reply || return 1
+  [[ "${reply,,}" == "y" || "${reply,,}" == "yes" ]]
+}
+
+print_profile_plan() {
+  local profile="$1" pkg
+  local -a pkgs
+  mapfile -t pkgs < <(profile_packages "$profile")
+  say ""
+  say "Profile: $profile -- $(profile_description "$profile")"
+  if [[ "$profile" == "aur-yay-bin" ]]; then
+    say "This will build from the AUR (NOT an Arch repository):"
+  else
+    say "This will install from the Arch repositories:"
+  fi
+  for pkg in "${pkgs[@]}"; do
+    say "  - $pkg"
+  done
+  if [[ "$profile" == "gaming" ]] && ! grep -q '^\[multilib\]' "$PACMAN_CONF" 2>/dev/null; then
+    warn "[multilib] is not enabled in $PACMAN_CONF; Steam needs 32-bit libraries"
+  fi
+  if [[ "$profile" == "ai" ]]; then
+    say ""
+    say "DISK-SPACE WARNING: this profile installs only the Ollama runtime."
+    say "Model weights are NOT installed and NOT bundled. Each model download is"
+    say "several GB (for example llama3.2 ~2 GB, qwen2.5-coder:7b ~4.7 GB)."
+    say "Check free space before pulling a model: df -h /var/lib/ollama"
+  fi
+  if [[ "$profile" == "aur-yay-bin" ]]; then
+    say ""
+    say "WARNING: AUR PACKAGES ARE UNREVIEWED USER CONTENT."
+    say "The AUR is not an official Arch repository. yay-bin's PKGBUILD is fetched"
+    say "from aur.archlinux.org and built as your user (never as root). Read the"
+    say "PKGBUILD before trusting it; it can run arbitrary code during the build."
+  fi
+  say ""
+}
+
+post_install() {
+  local profile="$1" user pkg
+  user="$(target_user)"
+  case "$profile" in
+    dev)
+      log "enabling docker.service"
+      run_root "$SYSTEMCTL" enable --now docker.service || warn "could not enable docker.service"
+      if [[ "$user" != "root" && -n "$user" ]]; then
+        run_root "$USERMOD" -aG docker "$user" ||
+          warn "could not add $user to the docker group"
+      else
+        warn "no normal user detected; add your account to the docker group manually"
+      fi
+      ;;
+    virtualization)
+      log "enabling libvirtd.service"
+      run_root "$SYSTEMCTL" enable --now libvirtd.service || warn "could not enable libvirtd.service"
+      if [[ "$user" != "root" && -n "$user" ]]; then
+        run_root "$USERMOD" -aG libvirt "$user" ||
+          warn "could not add $user to the libvirt group"
+        log "added $user to the libvirt group (re-login required)"
+      else
+        warn "no normal user detected; add your account to the libvirt group manually"
+      fi
+      say "Networking note: if libvirt's default NAT network is not active, run:"
+      say "    sudo virsh net-start default && sudo virsh net-autostart default"
+      ;;
+    ai)
+      log "enabling ollama.service"
+      run_root "$SYSTEMCTL" enable --now ollama.service || warn "could not enable ollama.service"
+      say ""
+      say "No model has been downloaded. When you have free disk space, pull one:"
+      say "    ollama pull llama3.2          # ~2 GB"
+      say "    ollama pull qwen2.5-coder:7b  # ~4.7 GB"
+      say "Check free space first: df -h /var/lib/ollama"
+      ;;
+    zen-kernel)
+      log "regenerating initramfs for the zen kernel"
+      run_root "$MKINITCPIO" -P || warn "mkinitcpio -P failed"
+      log "regenerating the GRUB menu (linux stays the default, linux-lts the fallback)"
+      run_root "$GRUB_MKCONFIG" -o /boot/grub/grub.cfg || warn "grub-mkconfig failed"
+      ;;
+    aur-yay-bin)
+      ;;
+  esac
+}
+
+run_aur_yay_bin() {
+  local user tmp pkgfile
+  user="$(target_user)"
+  [[ "$user" != "root" ]] || {
+    warn "refusing to build AUR packages as root"
+    die "run mahaos-setup as a normal user, not as root"
+  }
+  if ! command -v "$GIT" >/dev/null 2>&1 && (( ! DRY_RUN )); then
+    die "git is required to fetch the AUR package (install it with the dev profile or 'sudo pacman -S git')"
+  fi
+  if ! command -v "$MAKEPKG" >/dev/null 2>&1 && (( ! DRY_RUN )); then
+    die "makepkg is required (install base-devel: 'sudo pacman -S --needed base-devel')"
+  fi
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/mahaos-yay-bin.XXXXXX")" || die "mktemp failed"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" RETURN
+
+  log "building yay-bin from the AUR as user $user (never as root)"
+  run_as_user "$user" "$GIT" clone --depth 1 "$AUR_URL" "$tmp/yay-bin" ||
+    die "git clone failed for $AUR_URL"
+  if (( DRY_RUN )); then
+    run_as_user "$user" bash -c "cd '$tmp/yay-bin' && $MAKEPKG --noconfirm"
+    run_root "$PACMAN" -U --noconfirm "$tmp/yay-bin/yay-bin-*.pkg.tar.zst"
+    return 0
+  fi
+  run_as_user "$user" bash -c "cd '$tmp/yay-bin' && $MAKEPKG --noconfirm" ||
+    die "makepkg failed for yay-bin (the PKGBUILD may need updated sources)"
+  pkgfile="$(find "$tmp/yay-bin" -maxdepth 1 -name 'yay-bin-*.pkg.tar.zst' | head -1)"
+  [[ -n "$pkgfile" ]] || die "makepkg produced no yay-bin package"
+  run_root "$PACMAN" -U --noconfirm "$pkgfile" || die "pacman -U failed for $pkgfile"
+  log "installed yay-bin (built as $user)"
+}
+
+install_db() {
+  log "syncing package databases"
+  run_root "$PACMAN" -Sy --noconfirm
+}
+
+run_profile() {
+  local profile="$1" pkg
+  local -a pkgs
+  profile_description "$profile" >/dev/null || die "unknown profile: $profile (try --list)"
+  mapfile -t pkgs < <(profile_packages "$profile")
+
+  print_profile_plan "$profile"
+  if ! confirm "Install the $profile profile?"; then
+    say "Cancelled."
+    return 0
+  fi
+
+  # Refuse a gaming install without [multilib] before taking a snapshot or
+  # changing anything: Steam cannot work without 32-bit libraries.
+  if [[ "$profile" == "gaming" ]] && (( ! DRY_RUN )) &&
+     ! grep -q '^\[multilib\]' "$PACMAN_CONF" 2>/dev/null; then
+    die "[multilib] is not enabled in $PACMAN_CONF; enable it first (Steam needs 32-bit libs)"
+  fi
+
+  snapshot_pre "$profile"
+
+  if [[ "$profile" == "aur-yay-bin" ]]; then
+    # AUR profile: package comes from the reviewed-by-you AUR build, never
+    # from an Arch repo. Snapshot is taken before the build/install.
+    run_aur_yay_bin
+    log "done: $profile"
+    return 0
+  fi
+
+  install_db || die "pacman -Sy failed"
+  log "installing profile packages: ${pkgs[*]}"
+  run_root "$PACMAN" -S --needed --noconfirm "${pkgs[@]}" ||
+    die "pacman -S failed for the $profile profile"
+  post_install "$profile"
+  log "done: $profile"
+}
+
+list_profiles() {
+  local profile pkg
+  local -a pkgs
+  # A plain for loop, not process substitution: --list must also work inside
+  # a chroot where /proc (and /dev/fd) is not mounted.
+  for profile in $(profile_names); do
+    pkgs=()
+    mapfile -t pkgs <<<"$(profile_packages "$profile")"
+    printf '%s: %s\n' "$profile" "$(profile_description "$profile")"
+    printf '  packages: %s\n' "${pkgs[*]}"
+  done
+}
+
+menu() {
+  local PS3="Select a profile number: "
+  local -a options=() names=()
+  local profile n=1
+  while IFS= read -r profile; do
+    names+=("$profile")
+    options+=("$profile - $(profile_description "$profile")")
+  done < <(profile_names)
+  options+=("Quit")
+  say "MahaOS setup -- optional software profiles"
+  say "Nothing is installed until you confirm; a snapper snapshot is taken first."
+  say ""
+  select choice in "${options[@]}"; do
+    [[ -n "${choice:-}" ]] || { say "Invalid choice."; continue; }
+    if [[ "$choice" == "Quit" ]]; then
+      say "Bye."
+      return 0
+    fi
+    local idx=$((REPLY - 1))
+    profile="${names[$idx]}"
+    run_profile "$profile" || return 1
+    say ""
+    return 0
+  done
+}
+
+while (( $# )); do
+  case "$1" in
+    --list) LIST=1 ;;
+    --yes|-y) ASSUME_YES=1 ;;
+    --dry-run) DRY_RUN=1 ;;
+    --profile)
+      shift
+      [[ $# -gt 0 ]] || die "--profile needs a profile name"
+      PROFILE="$1"
+      ;;
+    --help|-h) usage; exit 0 ;;
+    -*) die "unknown option: $1" ;;
+    *)
+      if [[ -z "$PROFILE" && "$(profile_names)" == *"$1"* ]]; then
+        PROFILE="$1"
+      else
+        die "unexpected argument: $1"
+      fi
+      ;;
+  esac
+  shift
+done
+
+if (( LIST )); then
+  list_profiles
+  exit 0
+fi
+
+if [[ -n "$PROFILE" ]]; then
+  run_profile "$PROFILE"
+  exit $?
+fi
+
+if [[ -t 0 ]]; then
+  menu
+else
+  list_profiles
+  say ""
+  say "Run 'mahaos-setup --profile NAME' to install a profile."
+fi

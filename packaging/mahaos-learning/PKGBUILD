@@ -12,7 +12,7 @@
 # compositor configuration.
 pkgname=mahaos-learning
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Offline help for MahaOS: command guide, shortcuts, network, desktop, mhelp"
 arch=('any')
 url="https://github.com/mahadevan"

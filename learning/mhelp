@@ -24,6 +24,8 @@ page_for() {
       printf 'recovery.md' ;;
     desktop|panel|bar|shell|launcher|wallpaper|clipboard|notification|lock)
       printf 'desktop.md' ;;
+    setup|profiles|profile|gaming|dev|virtualization|ai|ollama|zen-kernel|aur|yay)
+      printf 'commands.md' ;;
     *) return 1 ;;
   esac
 }
@@ -50,6 +52,7 @@ MahaOS help — everything below is offline.
   mhelp network     Ethernet, Wi-Fi, hidden networks, static IP, troubleshooting
   mhelp recovery    snapshots: seeing them, booting one, rollback, GRUB repair
   mhelp desktop     the panel, launcher, notifications, wallpaper and lock screen
+  mhelp setup       optional software profiles: mahaos-setup (gaming, dev, ai, ...)
   mhelp <word>      search every page, e.g. "mhelp wifi" or "mhelp pacman"
 
 Read a page in the pager: Space = next page, q = quit.

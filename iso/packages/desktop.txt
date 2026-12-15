@@ -106,3 +106,6 @@ mahaos-bootpad
 # Project packages built into repo/ by scripts/build-repo.sh
 mahaos-branding
 mahaos-settings
+# Optional post-install profiles tool (M5 part 3): the tool only; profile
+# packages install from the normal Arch mirrors later.
+mahaos-setup

@@ -1,0 +1,26 @@
+# Maintainer: MahaDevan
+# Optional post-install profiles tool (M5 part 3). Only the tool is part of the
+# base ISO; the profile packages come from the normal Arch mirrors when the
+# user runs mahaos-setup.
+pkgname=mahaos-setup
+pkgver=0.1.0
+pkgrel=2
+pkgdesc="Text-menu post-install profiles for MahaOS (gaming, dev, virtualization, ai, zen-kernel, optional AUR)"
+arch=('any')
+url="https://github.com/mahadevan"
+license=('MIT')
+depends=('bash')
+optdepends=('snapper: pre-change snapshots before a profile install'
+            'git: optional aur-yay-bin profile'
+            'base-devel: optional aur-yay-bin profile (makepkg)')
+source=("${pkgname}-assets.tar.zst")
+sha256sums=('SKIP')
+
+prepare() {
+  tar -xf "${srcdir}/${pkgname}-assets.tar.zst" -C "$srcdir"
+}
+
+package() {
+  install -Dm755 "$srcdir/scripts/mahaos-setup" "$pkgdir/usr/bin/mahaos-setup"
+  install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

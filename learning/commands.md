@@ -102,6 +102,33 @@ A few conventions:
 
 The step-by-step version of all of this is `mhelp network`.
 
+## Optional software profiles: `mahaos-setup`
+
+The base ISO keeps only the essentials. `mahaos-setup` is a text menu that
+installs optional software from the normal Arch mirrors after your system works.
+Every profile lists the packages first, asks for confirmation, and takes a
+snapper snapshot before it changes anything. Nothing from these profiles is on
+the ISO.
+
+| Command | What it does | Example |
+|---|---|---|
+| `mahaos-setup` | Open the text menu and choose a profile by number. | `mahaos-setup` |
+| `mahaos-setup --list` | List every profile and the exact packages it installs. | `mahaos-setup --list` |
+| `mahaos-setup --profile NAME` | Run one profile directly (it still asks for confirmation). | `mahaos-setup --profile gaming` |
+| `mahaos-setup --profile NAME --dry-run` | Show the commands without changing the system. | `mahaos-setup --profile dev --dry-run` |
+
+| Profile | Installs |
+|---|---|
+| `gaming` | Steam, Lutris, GameMode, MangoHud, Wine, gamescope, Vulkan tools |
+| `dev` | docker, podman, git, github-cli, python, nodejs, rustup, jdk, editors |
+| `virtualization` | QEMU/KVM, libvirt, virt-manager, OVMF, swtpm |
+| `ai` | ollama runtime only. **Disk-space warning:** models are several GB each and are never bundled; pull one with `ollama pull llama3.2` only after `df -h /var/lib/ollama`. |
+| `zen-kernel` | linux-zen and headers; `linux` stays the default, `linux-lts` the fallback |
+| `aur-yay-bin` | Optional AUR helper. **AUR packages are unreviewed user content.** It clones yay-bin from aur.archlinux.org and builds it with `makepkg` as your normal user, **never as root**. Read the PKGBUILD before trusting it. |
+
+Run it as your normal user: `mahaos-setup`. It asks for your `sudo` password only
+for the package install, snapshot and service commands.
+
 ## Snapshots (Btrfs)
 
 | Command | What it does | Example |

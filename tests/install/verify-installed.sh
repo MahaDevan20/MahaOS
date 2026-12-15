@@ -296,6 +296,19 @@ else
   ok "no NVIDIA driver stack installed on this non-NVIDIA GPU"
 fi
 
+echo "--- M5 optional setup profiles tool"
+[[ -x /usr/bin/mahaos-setup ]] && ok "mahaos-setup installed" || fail "mahaos-setup missing"
+setup_list="$(mahaos-setup --list 2>&1 || true)"
+for prof in gaming dev virtualization ai zen-kernel aur-yay-bin; do
+  grep -qw "$prof" <<<"$setup_list" \
+    && ok "mahaos-setup --list shows profile $prof" || fail "mahaos-setup --list lacks profile $prof"
+done
+grep -q 'mahaos-setup' /usr/share/doc/mahaos/commands.md \
+  && ok "commands.md documents mahaos-setup" || fail "commands.md does not mention mahaos-setup"
+mhelp_setup="$(mhelp setup 2>&1 || true)"
+grep -q 'mahaos-setup' <<<"$mhelp_setup" \
+  && ok "mhelp setup shows the mahaos-setup guide" || fail "mhelp setup printed no mahaos-setup guide"
+
  echo "--- installed system identity and filesystems"
 cat /etc/os-release
 grep -qx 'NAME="MahaOS"' /etc/os-release && ok "os-release NAME is MahaOS" || fail "os-release NAME is not MahaOS"
