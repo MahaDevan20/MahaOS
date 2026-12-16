@@ -84,6 +84,8 @@ ufw
 # systemd-timesyncd ships inside the systemd package on Arch; enable the unit only.
 zram-generator
 power-profiles-daemon
+# Intel thermal daemon (M5 part 4): hw-apply.sh enables it only on Intel bare metal.
+thermald
 pavucontrol
 btop
 udisks2

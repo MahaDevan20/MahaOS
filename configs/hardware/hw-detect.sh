@@ -156,3 +156,35 @@ hw_plan() {
   printf 'prime=%s\n' "$prime"
   printf 'reason=%s\n' "$reason"
 }
+
+# hw_cpu_vendor <cpuinfo text>
+# Prints: intel | amd | other | unknown
+hw_cpu_vendor() {
+  local text="${1:-}"
+  if grep -qiE '^vendor_id[[:space:]]*:[[:space:]]*GenuineIntel' <<<"$text"; then
+    printf 'intel\n'
+  elif grep -qiE '^vendor_id[[:space:]]*:[[:space:]]*AuthenticAMD' <<<"$text"; then
+    printf 'amd\n'
+  elif grep -q . <<<"$text"; then
+    printf 'other\n'
+  else
+    printf 'unknown\n'
+  fi
+}
+
+# hw_thermal_decision <virt kind> <cpuinfo text>
+# thermald is Intel-only and pointless in a virtual machine. Prints "install"
+# when thermald.service should be enabled, otherwise "skip: <reason>".
+hw_thermal_decision() {
+  local virt="${1:-none}" cpuinfo="${2:-}" vendor
+  if [[ "$virt" != "none" ]]; then
+    printf 'skip: virtual machine (%s), thermald is for Intel bare metal\n' "$virt"
+    return 0
+  fi
+  vendor="$(hw_cpu_vendor "$cpuinfo")"
+  if [[ "$vendor" == "intel" ]]; then
+    printf 'install\n'
+  else
+    printf 'skip: CPU vendor %s is not Intel\n' "$vendor"
+  fi
+}

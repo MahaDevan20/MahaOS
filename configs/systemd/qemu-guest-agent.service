@@ -1,0 +1,22 @@
+# MahaOS (M5): full override of the qemu-guest-agent package unit.
+# The package unit has
+#   BindTo=dev-virtio\x2dports-org.qemu.guest_agent.0.device
+#   After=dev-virtio\x2dports-org.qemu.guest_agent.0.device
+# In a QEMU VM without the guest-agent virtio channel, that device unit never
+# appears. Its start job then blocks multi-user.target and graphical.target
+# until the device timeout, so boot stalls for minutes (seen in the M5 test
+# VM: power-profiles-daemon and graphical.target waited on it).
+# Dependencies cannot be removed with a drop-in (systemd.unit(5)), so this full
+# unit override replaces them with a ConditionPathExists check: the agent runs
+# only when the virtio port really exists.
+[Unit]
+Description=QEMU Guest Agent
+ConditionPathExists=/dev/virtio-ports/org.qemu.guest_agent.0
+
+[Service]
+ExecStart=-/usr/bin/qemu-ga
+Restart=always
+RestartSec=0
+
+[Install]
+WantedBy=multi-user.target

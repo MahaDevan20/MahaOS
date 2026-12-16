@@ -3,7 +3,7 @@
 # ~/.config always wins, and /etc/skel gets a copy for newly created accounts.
 pkgname=mahaos-settings
 pkgver=0.1.0
-pkgrel=10
+pkgrel=13
 pkgdesc="Hyprland, MahaShell (Quickshell), Kitty, Dolphin, snapper and snapshot-retention defaults for MahaOS"
 arch=('any')
 url="https://github.com/mahadevan"
@@ -100,6 +100,17 @@ package() {
     "$pkgdir/usr/bin/mahaos-first-boot"
   install -Dm644 "$srcdir/configs/systemd/mahaos-first-boot.service" \
     "$pkgdir/usr/lib/systemd/system/mahaos-first-boot.service"
+  # M5: the qemu-guest-agent package unit has BindTo=<virtio device>. Without
+  # the channel that device never exists and its job stalls multi-user.target.
+  # Dependencies cannot be cleared with a drop-in (systemd.unit(5)), so install
+  # a full override that starts the agent only when the virtio port exists.
+  install -Dm644 "$srcdir/configs/systemd/qemu-guest-agent.service" \
+    "$pkgdir/etc/systemd/system/qemu-guest-agent.service"
+
+  # M5 part 4 performance defaults: the zram-generator config is staged here
+  # and installed to /etc/systemd/zram-generator.conf by hw-apply.sh.
+  install -Dm644 "$srcdir/configs/performance/zram-generator.conf" \
+    "$pkgdir/usr/share/mahaos/defaults/zram-generator.conf"
 
   # MIT requires the license text to travel with the package.
   install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

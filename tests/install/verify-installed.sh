@@ -309,6 +309,49 @@ mhelp_setup="$(mhelp setup 2>&1 || true)"
 grep -q 'mahaos-setup' <<<"$mhelp_setup" \
   && ok "mhelp setup shows the mahaos-setup guide" || fail "mhelp setup printed no mahaos-setup guide"
 
+echo "--- M5 performance defaults"
+[[ -f /etc/systemd/zram-generator.conf ]] && ok "zram-generator config installed" || fail "zram-generator config missing"
+if [[ -f /etc/systemd/zram-generator.conf ]]; then
+  grep -q '^\[zram0\]' /etc/systemd/zram-generator.conf && ok "zram0 is configured" || fail "zram0 section missing"
+fi
+if swapon --show=NAME --noheadings 2>/dev/null | grep -q 'zram0'; then
+  ok "zram0 swap is active"
+else
+  fail "zram0 swap is not active"
+fi
+ppd_enabled="$(systemctl is-enabled power-profiles-daemon.service 2>/dev/null || true)"
+[[ "$ppd_enabled" == "enabled" ]] && ok "power-profiles-daemon.service is enabled" || fail "power-profiles-daemon.service is not enabled (${ppd_enabled:-none})"
+# graphical.target (and with it power-profiles-daemon, which is After=multi-user.target)
+# can still be finishing when the serial login prompt appears; give it time.
+ppd_active="$(systemctl is-active power-profiles-daemon.service 2>/dev/null || true)"
+for _ in $(seq 1 30); do
+  [[ "$ppd_active" == "active" ]] && break
+  sleep 2
+  ppd_active="$(systemctl is-active power-profiles-daemon.service 2>/dev/null || true)"
+done
+[[ "$ppd_active" == "active" ]] && ok "power-profiles-daemon.service is active" || { fail "power-profiles-daemon.service is not active (${ppd_active:-none})"; for u in graphical.target multi-user.target sddm.service power-profiles-daemon.service; do echo "$u=$(systemctl is-active "$u" 2>&1)"; done; systemctl --failed --no-pager --no-legend 2>&1 | head; systemctl list-jobs --no-pager 2>&1 | head -20; }
+if [[ -f /var/log/mahaos/hardware.log ]]; then
+  grep -q '^zram: ' /var/log/mahaos/hardware.log && ok "hardware.log records the zram setup" || fail "hardware.log lacks a zram line"
+  grep -q '^power-profiles-daemon: ' /var/log/mahaos/hardware.log && ok "hardware.log records the power daemon decision" || fail "hardware.log lacks a power-profiles-daemon line"
+  grep -q '^thermald: ' /var/log/mahaos/hardware.log && ok "hardware.log records the thermald decision" || fail "hardware.log lacks a thermald line"
+fi
+virt2="$(systemd-detect-virt 2>/dev/null || echo none)"
+case "$virt2" in
+  qemu|kvm)
+    grep -q '^thermald: skip: virtual machine' /var/log/mahaos/hardware.log \
+      && ok "thermald skipped in the QEMU guest" || fail "thermald was not skipped in the QEMU guest"
+    ;;
+  *)
+    if grep -qi 'GenuineIntel' /proc/cpuinfo && [[ "$virt2" == "none" ]]; then
+      thermald_state="$(systemctl is-enabled thermald.service 2>/dev/null || true)"
+      [[ "$thermald_state" == "enabled" ]] && ok "thermald enabled on Intel bare metal" || fail "thermald not enabled on Intel bare metal"
+    else
+      grep -q '^thermald: skip:' /var/log/mahaos/hardware.log \
+        && ok "thermald skipped on this non-Intel or virtual CPU" || fail "thermald decision missing"
+    fi
+    ;;
+esac
+
  echo "--- installed system identity and filesystems"
 cat /etc/os-release
 grep -qx 'NAME="MahaOS"' /etc/os-release && ok "os-release NAME is MahaOS" || fail "os-release NAME is not MahaOS"

@@ -96,6 +96,20 @@ check "plan has exactly 8 keys" "8" "$(grep -c . <<<"$plan")"
 check "plan keys are expected" "virt guest_pkgs gpus nvidia_gen nvidia_pkgs nvidia_modules prime reason" \
   "$(awk -F= '{printf "%s%s", sep, $1; sep=" "}' <<<"$plan")"
 
+# --- CPU vendor and thermald decision (M5 part 4) ---------------------------
+INTEL_CPU=$'vendor_id\t: GenuineIntel\nmodel name\t: Intel(R) Core(TM) i7-11800H'
+AMD_CPU=$'vendor_id\t: AuthenticAMD\nmodel name\t: AMD Ryzen 7 5800X'
+OTHER_CPU=$'CPU family\t: 1\nmodel name\t: Some CPU'
+check "cpu vendor intel" "intel" "$(hw_cpu_vendor "$INTEL_CPU")"
+check "cpu vendor amd" "amd" "$(hw_cpu_vendor "$AMD_CPU")"
+check "cpu vendor other" "other" "$(hw_cpu_vendor "$OTHER_CPU")"
+check "cpu vendor unknown (empty)" "unknown" "$(hw_cpu_vendor "")"
+check "thermald on Intel bare metal" "install" "$(hw_thermal_decision none "$INTEL_CPU")"
+check "thermald skipped on AMD bare metal" "skip:" "$(hw_thermal_decision none "$AMD_CPU" | cut -c1-5)"
+check "thermald skipped in a VM with Intel host CPU" "skip:" "$(hw_thermal_decision qemu "$INTEL_CPU" | cut -c1-5)"
+echo "thermald AMD reason: $(hw_thermal_decision none "$AMD_CPU")"
+echo "thermald QEMU reason: $(hw_thermal_decision qemu "$INTEL_CPU")"
+
 echo
 echo "HW DETECT UNIT: $pass passed, $fail failed"
 (( fail == 0 ))

@@ -18,7 +18,7 @@ and the apply helper `/usr/share/mahaos/hw-apply.sh`. Both stages write to
 packages or a failed `mkinitcpio` are logged as warnings.
 
 The detection library is unit-tested with fake `lspci -nn` output:
-`tests/hw/test-hw-detect.sh` (34 cases, includes NVIDIA Turing+, legacy and
+`tests/hw/test-hw-detect.sh` (41 cases, includes NVIDIA Turing+, legacy and
 unknown names, hybrid Intel/AMD + NVIDIA, and QEMU/VirtualBox/VMware/Hyper-V).
 
 ## Graphics
@@ -54,6 +54,17 @@ Guest tools (part 1):
 - VirtualBox: `virtualbox-guest-utils`, `xorg-xrandr`
 - VMware: `open-vm-tools` and its dependencies (`libdnet`, `libmspack`,
   `libsigc++`, `libxss`, `lsb-release`, `uriparser`, `xmlsec`)
+
+The Arch `qemu-guest-agent` unit has `BindTo=dev-virtio\x2dports-org.qemu.guest_agent.0.device`.
+In a QEMU VM without the guest-agent channel (the automated test VM does not
+attach one) that device never exists, and the pending start job blocked
+`multi-user.target` and `graphical.target` until the device timeout. That was
+found in M5 part 4 when `power-profiles-daemon` (WantedBy `graphical.target`)
+stayed inactive. `mahaos-settings` now ships a full unit override
+`/etc/systemd/system/qemu-guest-agent.service` (dependencies cannot be cleared
+with a drop-in, see `systemd.unit(5)`) without `BindTo=`/`After=` and with
+`ConditionPathExists=/dev/virtio-ports/org.qemu.guest_agent.0`, so the agent
+runs only when the port exists and boot never waits on a missing device.
 
 NVIDIA (part 2): `nvidia-open`, `nvidia-open-lts`, `nvidia-utils`,
 `nvidia-prime`, `egl-wayland`, `egl-wayland2`, `egl-gbm`, `egl-x11`,
@@ -105,6 +116,29 @@ Record the result (date, GPU model, PCI ID, kernel, `nvidia-smi` output,
 screenshots/logs) in `tests/evidence/` and update the status table in
 `documentation/real-hardware-checklist.md`. Until then the NVIDIA path stays
 **IMPLEMENTED (untested)**.
+
+## Performance defaults (M5 part 4)
+
+`hw-apply.sh` (`hw_apply_performance`) runs at install time and again on first
+boot inside `hw_apply_plan`, so the same idempotent decisions apply to both
+stages and are logged in `/var/log/mahaos/hardware.log`:
+
+- **zram swap**: `/usr/share/mahaos/defaults/zram-generator.conf` is installed
+  to `/etc/systemd/zram-generator.conf` (`[zram0] zram-size = min(ram / 2,
+  8192)`, zstd, swap priority 100). `zram-generator` creates `/dev/zram0` at
+  boot; no disk swap partition is used.
+- **power-profiles-daemon**: `power-profiles-daemon.service` is enabled on
+  every machine unless `tlp` or `tuned` is already installed (the two power
+  daemons conflict, so the decision is logged and skipped instead).
+- **thermald**: `thermald.service` is enabled only on **Intel bare metal**
+  (`hw_thermal_decision` in `hw-detect.sh`). It is skipped in virtual machines
+  and on AMD/other CPUs, with the reason in the log. `thermald` is shipped on
+  the ISO (`iso/packages/desktop.txt`).
+
+The unit tests cover the CPU vendor and thermald decision
+(`tests/hw/test-hw-detect.sh`). In the QEMU test VM `verify-installed.sh`
+checks that zram0 swap is active, `power-profiles-daemon` is enabled and
+active, and thermald was skipped with the virtual-machine reason.
 
 ## Limitations
 

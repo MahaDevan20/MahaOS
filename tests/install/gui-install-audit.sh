@@ -550,6 +550,26 @@ fi
 grep -q 'mahaos-setup' "$TARGET/usr/share/doc/mahaos/commands.md" \
   && ok "target commands.md documents mahaos-setup" || fail "target commands.md lacks mahaos-setup"
 
+echo "--- M5 performance defaults on the target"
+[[ -f "$TARGET/etc/systemd/zram-generator.conf" ]] \
+  && ok "target has /etc/systemd/zram-generator.conf" || fail "target lacks /etc/systemd/zram-generator.conf"
+if [[ -f "$TARGET/etc/systemd/zram-generator.conf" ]]; then
+  grep -q 'zram-size' "$TARGET/etc/systemd/zram-generator.conf" \
+    && ok "target zram config sets zram-size" || fail "target zram config has no zram-size"
+fi
+compgen -G "$TARGET/etc/systemd/system/*.wants/power-profiles-daemon.service" >/dev/null \
+  && ok "power-profiles-daemon.service is enabled in the target" \
+  || fail "power-profiles-daemon.service is not enabled in the target"
+if [[ -f "$TARGET/var/log/mahaos/hardware.log" ]]; then
+  grep -q '^zram: ' "$TARGET/var/log/mahaos/hardware.log" \
+    && ok "hardware.log records the zram setup" || fail "hardware.log lacks a zram line"
+  grep -q '^power-profiles-daemon: ' "$TARGET/var/log/mahaos/hardware.log" \
+    && ok "hardware.log records the power daemon decision" || fail "hardware.log lacks a power-profiles-daemon line"
+  grep -q '^thermald: skip: virtual machine' "$TARGET/var/log/mahaos/hardware.log" \
+    && ok "hardware.log records thermald skipped in the QEMU guest" \
+    || fail "hardware.log does not show thermald skipped in the QEMU guest"
+fi
+
 echo "--- live-only artefacts must be gone"
 for p in etc/calamares usr/bin/calamares usr/local/bin/mahaos-installer; do
   [[ -e "$TARGET/$p" ]] && fail "$p is still present in the target" || ok "no $p in the target"

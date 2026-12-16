@@ -86,6 +86,7 @@ flatpak
 ufw
 zram-generator
 power-profiles-daemon
+thermald
 pavucontrol
 btop
 udisks2

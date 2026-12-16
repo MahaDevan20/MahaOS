@@ -127,6 +127,75 @@ hw_install_nvidia() {
   return 0
 }
 
+
+# hw_apply_performance <virt kind> [cpuinfo file]
+# M5 part 4 performance defaults: zram swap config, power-profiles-daemon and
+# (Intel bare metal only) thermald. Idempotent; logs every decision.
+hw_apply_performance() {
+  local virt="${1:-none}" cpuinfo_file="${2:-/proc/cpuinfo}"
+  local cpuinfo unit decision conflict=""
+
+  # zram swap: ship the config, zram-generator creates /dev/zram0 at boot.
+  if [[ -f /usr/share/mahaos/defaults/zram-generator.conf ]]; then
+    if [[ -f /etc/systemd/zram-generator.conf ]] &&
+       cmp -s /usr/share/mahaos/defaults/zram-generator.conf /etc/systemd/zram-generator.conf; then
+      hw_log "zram: /etc/systemd/zram-generator.conf already installed"
+    else
+      install -Dm644 /usr/share/mahaos/defaults/zram-generator.conf \
+        /etc/systemd/zram-generator.conf >>"$HW_LOG" 2>&1 &&
+        hw_log "zram: installed /etc/systemd/zram-generator.conf" ||
+        hw_log "WARNING: could not install /etc/systemd/zram-generator.conf"
+    fi
+  else
+    hw_log "WARNING: /usr/share/mahaos/defaults/zram-generator.conf missing (skipped)"
+  fi
+
+  # power-profiles-daemon conflicts with tlp/tuned; never enable two power
+  # daemons on the same machine.
+  unit=power-profiles-daemon.service
+  if [[ -f "/usr/lib/systemd/system/$unit" ]]; then
+    if pacman -Q tlp >/dev/null 2>&1 || pacman -Q tuned >/dev/null 2>&1; then
+      hw_log "power-profiles-daemon: skipped, tlp/tuned is installed"
+    else
+      systemctl --root=/ enable "$unit" >>"$HW_LOG" 2>&1 || true
+      if compgen -G "/etc/systemd/system/*.wants/$unit" >/dev/null; then
+        hw_log "power-profiles-daemon: enabled $unit"
+      else
+        mkdir -p /etc/systemd/system/multi-user.target.wants
+        ln -sf "/usr/lib/systemd/system/$unit" \
+          "/etc/systemd/system/multi-user.target.wants/$unit" >>"$HW_LOG" 2>&1 &&
+          hw_log "power-profiles-daemon: linked $unit" ||
+          hw_log "WARNING: could not enable $unit"
+      fi
+    fi
+  else
+    hw_log "power-profiles-daemon: package not installed (skipped)"
+  fi
+
+  # thermald: Intel CPUs only, and only on bare metal.
+  cpuinfo="$(cat "$cpuinfo_file" 2>/dev/null || true)"
+  decision="$(hw_thermal_decision "$virt" "$cpuinfo")"
+  if [[ "$decision" == "install" ]]; then
+    unit=thermald.service
+    if [[ -f "/usr/lib/systemd/system/$unit" ]]; then
+      systemctl --root=/ enable "$unit" >>"$HW_LOG" 2>&1 || true
+      if compgen -G "/etc/systemd/system/*.wants/$unit" >/dev/null; then
+        hw_log "thermald: enabled $unit (Intel bare metal)"
+      else
+        mkdir -p /etc/systemd/system/multi-user.target.wants
+        ln -sf "/usr/lib/systemd/system/$unit" \
+          "/etc/systemd/system/multi-user.target.wants/$unit" >>"$HW_LOG" 2>&1 &&
+          hw_log "thermald: linked $unit (Intel bare metal)" ||
+          hw_log "WARNING: could not enable $unit"
+      fi
+    else
+      hw_log "WARNING: thermald.service not installed; skipped"
+    fi
+  else
+    hw_log "thermald: $decision"
+  fi
+}
+
 # hw_apply_plan <logfile> <plan text from hw_plan>
 hw_apply_plan() {
   local logfile="$1" plan="$2"
@@ -158,5 +227,6 @@ hw_apply_plan() {
 
   hw_install_guest_tools "$virt"
   hw_install_nvidia "$nvidia_gen" "$nvidia_pkgs" "$nvidia_modules"
+  hw_apply_performance "$virt" "${HW_CPUINFO:-/proc/cpuinfo}"
   return 0
 }
