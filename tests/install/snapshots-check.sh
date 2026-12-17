@@ -256,7 +256,7 @@ if run_root /usr/bin/mahaos-snapshot-guard -q; then ok "a second run is a no-op"
 newest="$(snapshot_numbers | sort -n | tail -1)"
 printf 'newest snapshot: %s\n' "${newest:-none}"
 if [[ -n "$newest" ]]; then
-  udata="$(snap_table | grep -E "^[[:space:]]*$newest[[:space:]]*[│|]" || true)"
+  udata="$(snap_table | grep -E "^[[:space:]]*${newest}[[:space:]]*[│|]" || true)"
   printf '     %s\n' "${udata:-<no row>}"
   if grep -q 'important=yes' <<<"$udata"; then
     ok "snapshot $newest is marked important=yes (cleanup cannot delete it)"

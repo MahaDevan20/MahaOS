@@ -27,7 +27,8 @@ Honest labels only: `TESTED`, `IMPLEMENTED (untested)`, `EXPERIMENTAL`, `PLANNED
 | M3 | Btrfs snapshots and recovery | `TESTED` — snapshots are created, protected and listed in GRUB, and a snapshot booted from the Snapshots submenu verified its read-only overlay and rolled back cleanly; evidence in `tests/evidence/2026-12-07/snapshots-check.txt` and `snapshot-boot.txt` |
 | M4 | Desktop experience and branding | `TESTED` on the 2026-12-08 ISO and its installed disk for the panel (bar, launcher, notifications, quick settings, clipboard, wallpaper picker, screenshot/recording, lock/unlock, crash recovery — `tests/evidence/2026-12-07/m4/`), Kitty with the MahaOS theme and the `mhelp` hint, the Calamares GUI install including its slideshow, and the whole boot chain: graphical GRUB menu, Plymouth splash and SDDM greeter (`tests/evidence/2026-12-08/`). `IMPLEMENTED (untested)`: the battery, brightness, volume, Bluetooth and Wi-Fi controls decode real services but a VM has none of that hardware, and tray menus need a StatusNotifierItem — all listed in [the M6 real-hardware checklist](documentation/real-hardware-checklist.md) |
 | M4a | Learning material for new users | `TESTED` — three offline guides, `mhelp`, the terminal hint, `/etc/skel/practice` and the cheat-sheet launcher, all shipped by `mahaos-learning` |
-| M5 | Hardware detection, profiles, optional LUKS | `EXPERIMENTAL` (`profiles/`, `installer/postinstall/60-hardware-detect.sh`) |
+| M5 | Hardware detection, profiles, optional LUKS | `TESTED` in QEMU: detection unit tests (41), profiles unit tests (68), first-boot service, QEMU guest tools, zram + power-profiles-daemon, encrypted LUKS1 chain; `IMPLEMENTED (untested)`: NVIDIA driver on real hardware, legacy/hybrid NVIDIA, VirtualBox/VMware guest tools, thermald on Intel; `EXPERIMENTAL`: LUKS1 and the aur-yay-bin profile |
+| M6 | Release candidate | Clean build from scratch by one command, all automated tests rerun, shellcheck and secrets check: `TESTED` (evidence `tests/evidence/2026-12-17/m6/`). GPG signing: `IMPLEMENTED (untested)` until you supply a key (`documentation/release/signing.md`). USB boot and AMD laptop hardware test: `PLANNED` (human step, `documentation/release/usb-and-laptop-test.md`) |
 
 The installer is verified by `scripts/test-install-auto.sh --install`, which now
 runs the modules of the shipped `settings.conf` exec sequence (including
@@ -37,12 +38,14 @@ against the Calamares 3.4.2 schema, and fails on any key Calamares would ignore;
 `linux-lts` and requires the login prompt on both. See
 `tests/install/README.md` and `documentation/known-issues.md`.
 
-An ISO is built at `out/mahaos-2026.12.15-x86_64.iso` (2.8 GiB, 740 packages, pinned 2026/11/01).
-The claim that it boots is backed by `tests/evidence/2026-12-07/` (serial logs, screenshots of the
-GRUB menu, the boot and the SDDM greeter in `installed-boot/`). The install pipeline and
-the boot of the installed disk are backed by `tests/evidence/2026-12-07/install-rehearsal.*`
-and `installed-boot-*.{log,txt}`; that harness mirrors the Calamares modules rather than clicking
-through the GUI, so the hand-clicked Calamares walkthrough itself is still untested.
+The M6 release-candidate ISO is `out/mahaos-2026.12.17-x86_64.iso` (3.1 GiB, 3321057280
+bytes, 743 packages, pinned 2026/11/01, SHA-256
+`23058a2ab290ea4c837bba59d09ade36c6a5a3f23d62e1a2c420139e7e43dea4`), built from scratch by
+one command (`./scripts/build-release.sh`). It passed the Calamares GUI install, both-kernel
+boot, snapshot + rollback, encrypted-install and static checks; evidence is in
+`tests/evidence/2026-12-17/m6/`. Release notes, known issues, signing and the USB/laptop test
+guide are under [`documentation/release/`](documentation/release/). Earlier evidence
+(`tests/evidence/2026-12-07/`, `2026-12-08/`) backs the M4 desktop and boot branding.
 
 ---
 
@@ -51,17 +54,17 @@ through the GUI, so the hand-clicked Calamares walkthrough itself is still untes
 ```bash
 # 0. Host tools (Arch-based host). These are the M0 requirements:
 sudo pacman -S --needed archiso devtools qemu-full edk2-ovmf git base-devel \
-  squashfs-tools libisoburn mtools shellcheck
+  squashfs-tools libisoburn mtools shellcheck tesseract python3 curl
 
-# 1. Build calamares + ckbcomp into the local repo (clean chroot, no root builds)
-./scripts/build-repo.sh
+# 1. Build the whole release (local packages in clean chroot + ISO) in one command:
+./scripts/build-release.sh
 
-# 2. Concatenate iso/packages/*.txt and build the ISO
-./scripts/build-iso.sh
-
-# 3. Boot it under UEFI QEMU and capture evidence
+# 2. Boot it under UEFI QEMU and capture evidence
 ./scripts/test-boot.sh
 ```
+
+Release build instructions, signing and the USB/laptop test guide are under
+[`documentation/release/`](documentation/release/).
 
 Output lands in `out/`:
 

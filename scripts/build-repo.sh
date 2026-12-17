@@ -38,6 +38,76 @@ require makepkg repo-add
 # refuses to document incompletely (see scripts/gen-shortcuts.sh).
 "$PROJECT_ROOT/scripts/gen-shortcuts.sh"
 
+# Packages with an unstable soname must be built against the SAME pinned Arch
+# archive date as the ISO. The clean chroot otherwise installs today's mirror
+# version: on 2026-12-17 Calamares linked libkpmcore.so.14 from today's
+# kpmcore 26.12.0 while the ISO shipped pinned kpmcore 26.08.2 (soname 13), so
+# the live ISO could not start Calamares. Fetch the pinned package from the
+# archive (verified against the archive database SHA-256) and inject it into
+# the chroot copy for the packages that link against it.
+PINNED_CHROOT_PKGS=(kpmcore)
+PINNED_PKG_DIR="$BUILD_DIR/pinned-pkgs"
+PINNED_DB_DIR="$BUILD_DIR/pinned-db"
+# archive.archlinux.org throttles one long connection, so fetch anything over
+# 2 MiB in short range requests (the same reason build-offline-repo does).
+archive_download() {
+  local url="$1" out="$2" len chunk=$((2 * 1024 * 1024)) got=0 end
+  rm -f "$out"
+  len="$(curl -fsSI --max-time 60 "$url" |
+    awk 'tolower($1) == "content-length:" { print $2 }' | tr -d '\r' | tail -1)"
+  if [[ "$len" =~ ^[0-9]+$ ]] && (( len > chunk )); then
+    while (( got < len )); do
+      end=$(( got + chunk - 1 ))
+      (( end >= len )) && end=$(( len - 1 ))
+      curl -fsSL --retry 4 --retry-delay 2 --max-time 120 -r "$got-$end" "$url" >>"$out" || return 1
+      got=$(( end + 1 ))
+    done
+  else
+    curl -fsSL --retry 4 --retry-delay 2 --max-time 300 -o "$out" "$url"
+  fi
+}
+pinned_archive_pkg() {
+  local pkg="$1" pinned archive db repo dir desc filename sha dest
+  pinned="$(pinned_date)"
+  archive="https://archive.archlinux.org/repos/${pinned}"
+  mkdir -p "$PINNED_PKG_DIR" "$PINNED_DB_DIR"
+  for repo in extra core; do
+    db="$PINNED_DB_DIR/$repo.db.tar.gz"
+    if [[ ! -s "$db" ]]; then
+      if ! archive_download "$archive/$repo/os/x86_64/$repo.db.tar.gz" "$db.part"; then
+        rm -f "$db.part"
+        continue
+      fi
+      mv "$db.part" "$db"
+    fi
+    dir="$(bsdtar -tf "$db" 2>/dev/null | grep -E "^${pkg}-[0-9][^/]*/desc$" | head -1 || true)"
+    [[ -n "$dir" ]] || continue
+    desc="$(bsdtar -xOf "$db" "$dir")"
+    filename="$(awk '$0 == "%FILENAME%" { getline; print; exit }' <<<"$desc")"
+    sha="$(awk '$0 == "%SHA256SUM%" { getline; print; exit }' <<<"$desc")"
+    [[ -n "$filename" && -n "$sha" ]] || die "no FILENAME/SHA256SUM for pinned $pkg in $repo"
+    dest="$PINNED_PKG_DIR/$filename"
+    if [[ ! -f "$dest" || "$(sha256sum "$dest" | awk '{print $1}')" != "$sha" ]]; then
+      log "downloading pinned $pkg ($filename)"
+      archive_download "$archive/$repo/os/x86_64/$filename" "$dest.part" ||
+        die "download failed: pinned $pkg"
+      [[ "$(sha256sum "$dest.part" | awk '{print $1}')" == "$sha" ]] || {
+        rm -f "$dest.part"
+        die "SHA-256 mismatch for pinned $pkg"
+      }
+      mv "$dest.part" "$dest"
+    fi
+    printf '%s\n' "$dest"
+    return 0
+  done
+  die "pinned package $pkg not found in the $pinned archive"
+}
+
+pinned_inject=()
+for pinned_pkg in "${PINNED_CHROOT_PKGS[@]}"; do
+  pinned_inject+=(-I "$(pinned_archive_pkg "$pinned_pkg")")
+done
+
 CHROOT_BUILD=""
 for candidate in extra-x86_64-build core-x86_64-build; do
   if command -v "$candidate" >/dev/null 2>&1; then
@@ -130,6 +200,11 @@ for dir in "${pkgs[@]}"; do
   fi
 
   inject=()
+  # Packages that link against a pinned-soname library get the pinned copy
+  # injected; local package dependencies are added below as before.
+  case "$name" in
+    calamares) inject+=("${pinned_inject[@]}") ;;
+  esac
   while read -r dep; do
     [[ -n "$dep" ]] || continue
     dep="${dep%%[<>=]*}"

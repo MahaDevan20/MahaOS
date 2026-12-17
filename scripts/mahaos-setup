@@ -30,7 +30,6 @@ AUR_URL="${MAHAOS_SETUP_AUR_URL:-https://aur.archlinux.org/yay-bin.git}"
 GIT="${MAHAOS_SETUP_GIT:-git}"
 MAKEPKG="${MAHAOS_SETUP_MAKEPKG:-makepkg}"
 PACMAN_CONF="${MAHAOS_SETUP_PACMAN_CONF:-/etc/pacman.conf}"
-FSTAB_PACMAN_CONF="/etc/pacman.conf"
 
 say()  { printf '%s\n' "$*"; }
 log()  { printf '==> %s\n' "$*"; }
@@ -325,7 +324,7 @@ list_profiles() {
 menu() {
   local PS3="Select a profile number: "
   local -a options=() names=()
-  local profile n=1
+  local profile
   while IFS= read -r profile; do
     names+=("$profile")
     options+=("$profile - $(profile_description "$profile")")

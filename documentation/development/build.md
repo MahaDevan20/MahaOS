@@ -3,7 +3,6 @@
 ## Prerequisites
 
 Build host: Arch-based (CachyOS, Garuda, Arch), x86_64, ~30 GiB free, KVM for testing.
-
 ```bash
 sudo pacman -S --needed archiso devtools squashfs-tools shellcheck libisoburn mtools \
   qemu-full edk2-ovmf base-devel git
@@ -12,6 +11,18 @@ sudo pacman -S --needed archiso devtools squashfs-tools shellcheck libisoburn mt
 The host's own repositories are irrelevant to the artifact: the ISO builds from
 the pinned Arch Linux Archive date in `iso/profile/PINNED_DATE`, using
 `iso/profile/pacman.conf`, which lists **only** `core`, `extra` and the local repo.
+
+## 0. One command for a release build
+
+From a clean checkout, the whole release (local packages + ISO) is built by:
+
+```bash
+./scripts/build-release.sh
+```
+
+The sections below describe each half. The release procedure, clean-host
+requirements and troubleshooting are in
+[documentation/release/build-instructions.md](../release/build-instructions.md).
 
 ## 1. Local repository
 

@@ -133,7 +133,7 @@ hw_install_nvidia() {
 # (Intel bare metal only) thermald. Idempotent; logs every decision.
 hw_apply_performance() {
   local virt="${1:-none}" cpuinfo_file="${2:-/proc/cpuinfo}"
-  local cpuinfo unit decision conflict=""
+  local cpuinfo unit decision
 
   # zram swap: ship the config, zram-generator creates /dev/zram0 at boot.
   if [[ -f /usr/share/mahaos/defaults/zram-generator.conf ]]; then

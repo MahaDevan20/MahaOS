@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # One-line hint for interactive shells, once per terminal session.
 #
 # Installed as /etc/profile.d/10-mahaos-hint.sh, which every login shell

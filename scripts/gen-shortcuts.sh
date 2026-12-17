@@ -75,7 +75,7 @@ mapfile -t binds < <(
 
 (( ${#binds[@]} )) || { echo "no hl.bind() lines found in ${sources[*]}" >&2; exit 1; }
 
-declare -A action=() section=() used=() section_seen=()
+declare -A action=() used=() section_seen=()
 sections=()
 while IFS=$'\t' read -r sec key desc; do
   [[ -z "${sec:-}" || "${sec:0:1}" == "#" ]] && continue
@@ -84,7 +84,6 @@ while IFS=$'\t' read -r sec key desc; do
     exit 1
   fi
   action["$key"]="$desc"
-  section["$key"]="$sec"
   if [[ -z "${section_seen[$sec]:-}" ]]; then
     section_seen["$sec"]=1
     sections+=("$sec")
