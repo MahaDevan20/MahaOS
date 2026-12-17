@@ -74,6 +74,30 @@ it. In the VM's firmware, confirm UEFI/OVMF is used (no legacy BIOS entry).
 - [ ] Roll back per `documentation/recovery/rollback.md` and confirm the
       system boots normally again
 
+## Experimental encryption (LUKS1) -- optional, EXPERIMENTAL
+
+The "Encrypt system" checkbox in Calamares stays **off by default**. It is
+marked EXPERIMENTAL because the base install does not need it and GRUB can
+unlock only LUKS1 (not LUKS2 with argon2id). To exercise it in a VM:
+
+```bash
+ENCRYPT=1 LUKS_PASS=mahaos12 EVIDENCE_DIR=$PWD/tests/evidence/<date>/enc-gui \
+  ./scripts/test-install-gui.sh
+LUKS_PASS=mahaos12 EVIDENCE_DIR=... INSTALL_PASS=mahaos12 \
+  ./scripts/test-install-auto.sh --boot-installed --kernel both
+LUKS_PASS=mahaos12 EVIDENCE_DIR=... INSTALL_PASS=mahaos12 ./scripts/test-install-auto.sh --snapshots
+LUKS_PASS=mahaos12 EVIDENCE_DIR=... INSTALL_PASS=mahaos12 ./scripts/test-install-auto.sh --snapshot-boot
+LUKS_PASS=mahaos12 EVIDENCE_DIR=... INSTALL_PASS=mahaos12 \
+  ./scripts/test-install-auto.sh --boot-installed --kernel both
+```
+
+Expected: GRUB asks for the passphrase once to read `/boot` (serial console),
+the initramfs `encrypt` hook asks again to map the root device (Plymouth shows
+this prompt on the graphical screen; the serial test driver types it through
+the QEMU monitor), both kernels boot, `snapper` snapshots work, and the GRUB
+Snapshots submenu unlocks the container the same way. A lost passphrase makes the data unrecoverable; do not use this option on
+machines you cannot reinstall.
+
 ## Report
 
 Record: ISO checksum, VM firmware mode, GPU model, pass/fail per line, and attach

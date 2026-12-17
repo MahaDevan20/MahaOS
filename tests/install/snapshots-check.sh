@@ -148,6 +148,14 @@ if run_root test -f "$gcfg"; then
 else
   fail "$gcfg is missing"
 fi
+if [[ "$(run_root blkid -s TYPE -o value /dev/vda2 2>/dev/null)" == "crypto_LUKS" ]]; then
+  run_root grep -q '^GRUB_BTRFS_ENABLE_CRYPTODISK="true"' "$gcfg" \
+    && ok "encrypted root: grub-btrfs cryptodisk is enabled" \
+    || fail "encrypted root: GRUB_BTRFS_ENABLE_CRYPTODISK is not true"
+  run_root grep -qE '^HOOKS=.* block encrypt filesystems' /etc/mkinitcpio.conf \
+    && ok "encrypted root: initramfs has the encrypt hook" \
+    || fail "encrypted root: encrypt hook missing from mkinitcpio.conf"
+fi
 
 echo "=== overlayfs initramfs hook (read-only snapshot boot)"
 if run_root grep -q 'grub-btrfs-overlayfs' /etc/mkinitcpio.conf; then
@@ -325,6 +333,12 @@ if [[ -n "$submenu_line" && -n "$last_entry_line" ]] && (( submenu_line > last_e
   ok "the Snapshots submenu comes after all kernel entries"
 else
   fail "the Snapshots submenu is not after the kernel entries"
+fi
+
+if [[ "$(run_root blkid -s TYPE -o value /dev/vda2 2>/dev/null)" == "crypto_LUKS" ]]; then
+  run_root grep -q 'cryptomount -u' /tmp/grub-btrfs.cfg.audit 2>/dev/null \
+    && ok "encrypted root: snapshot entries unlock LUKS with cryptomount -u" \
+    || fail "encrypted root: grub-btrfs.cfg has no cryptomount -u line"
 fi
 
 echo "=== the snapshot is bootable: grub-btrfs.cfg lists it"

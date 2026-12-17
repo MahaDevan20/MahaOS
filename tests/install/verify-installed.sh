@@ -372,12 +372,37 @@ else
   fail "expected exactly 2 partitions on /dev/vda, found ${#parts[@]}: ${parts[*]:-none}"
 fi
 [ "$(lsblk -no FSTYPE /dev/vda1 2>/dev/null)" = "vfat" ] && ok "vda1 is vfat" || fail "vda1 is not vfat"
-[ "$(lsblk -no FSTYPE /dev/vda2 2>/dev/null)" = "btrfs" ] && ok "vda2 is btrfs" || fail "vda2 is not btrfs"
+vda2_type="$(lsblk -no FSTYPE /dev/vda2 2>/dev/null || true)"
+root_src="$(findmnt -no SOURCE / 2>/dev/null || true)"
+root_src="${root_src%%\[*}"  # findmnt prints subvol=/@ as a [/@] suffix
 [ "$(findmnt -no TARGET /dev/vda1 2>/dev/null)" = "/boot/efi" ] && ok "vda1 mounted at /boot/efi" || fail "vda1 not mounted at /boot/efi"
-case "$(findmnt -no SOURCE / 2>/dev/null)" in
-  /dev/vda2*) ok "root (/) is on vda2" ;;
-  *) fail "root (/) is not on vda2" ;;
-esac
+if [[ "$vda2_type" == "crypto_LUKS" || "$root_src" == /dev/mapper/* ]]; then
+  ok "vda2 is LUKS (EXPERIMENTAL encryption)"
+  luks_dump="$(printf '%s\n' "${INSTALL_PASS:-}" | sudo -S cryptsetup luksDump /dev/vda2 2>/dev/null || true)"
+  grep -qE 'Version:[[:space:]]*1' <<<"$luks_dump" \
+    && ok "vda2 is a LUKS1 container" || fail "vda2 is not LUKS1"
+  case "$root_src" in
+    /dev/mapper/*) ok "root (/) is on LUKS mapper $root_src" ;;
+    *) fail "root (/) is not on a mapper: ${root_src:-none}" ;;
+  esac
+  dmdev="$(basename "$(readlink -f "$root_src")")"
+  backing="$(ls "/sys/block/$dmdev/slaves" 2>/dev/null | tr '\n' ' ')"
+  backing="${backing% }"
+  [ "$backing" = "vda2" ] \
+    && ok "the root mapper ($dmdev) sits on vda2" || fail "the root mapper is not backed by vda2: ${backing:-none}"
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" = "btrfs" ] \
+    && ok "unlocked root is btrfs" || fail "unlocked root is not btrfs"
+  grep -qE '^HOOKS=.* block encrypt filesystems' /etc/mkinitcpio.conf \
+    && ok "initramfs config has the encrypt hook" || fail "encrypt hook missing from mkinitcpio.conf"
+  grep -q 'cryptdevice=UUID=' /proc/cmdline \
+    && ok "kernel command line carries cryptdevice=UUID=" || fail "cryptdevice missing from cmdline"
+else
+  [ "$vda2_type" = "btrfs" ] && ok "vda2 is btrfs" || fail "vda2 is not btrfs"
+  case "$(findmnt -no SOURCE / 2>/dev/null)" in
+    /dev/vda2*) ok "root (/) is on vda2" ;;
+    *) fail "root (/) is not on vda2" ;;
+  esac
+fi
 size_mib=$(($(lsblk -bno SIZE /dev/vda1 2>/dev/null || echo 0) / 1048576))
 if (( size_mib >= 1000 && size_mib <= 1040 )); then
   ok "ESP is ${size_mib}MiB"

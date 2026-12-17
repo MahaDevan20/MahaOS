@@ -43,6 +43,14 @@ GRUB_LEAF = int(os.environ.get("GRUB_LEAF", "-1"))
 USE_SUDO = os.environ.get("USE_SUDO", "1") != "0"
 # Shell assignments to hand to the payload (e.g. "INSTALL_PASS='secret'").
 REMOTE_ENV = os.environ.get("REMOTE_ENV", "").strip()
+# Passphrase for an encrypted (EXPERIMENTAL LUKS1) installed disk. GRUB asks
+# for it to read /boot, then the initramfs encrypt hook asks again to map the
+# root device; answer each prompt as it appears on the serial console.
+LUKS_PASS = os.environ.get("LUKS_PASS", "")
+# QEMU monitor socket: the initramfs encrypt hook asks for the passphrase through
+# Plymouth on the graphical console (not the serial one), so the driver types it
+# there with monitor sendkey commands.
+QEMU_MON = os.environ.get("QEMU_MON", "")
 RUN_TIMEOUT = float(os.environ.get("RUN_TIMEOUT", "3600"))
 ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\x1b[()][B0]")
 
@@ -103,12 +111,63 @@ def plain(data):
     return ANSI.sub(b"", data).decode("utf-8", "replace").replace("\r", "")
 
 
+def key_name(char):
+    names = {" ": "spc", "-": "minus", ".": "dot", "/": "slash", "_": "shift-minus"}
+    if char in names:
+        return names[char]
+    if char.isdigit() or char.islower():
+        return char
+    if char.isalpha():
+        return "shift-" + char.lower()
+    raise SystemExit(f"no key mapping for {char!r} in LUKS_PASS")
+
+
+def monitor_cmd(command, settle=0.12):
+    s = connect(QEMU_MON)
+    time.sleep(0.05)
+    s.sendall((command + "\n").encode())
+    time.sleep(settle)
+    try:
+        s.recv(65536)
+    except OSError:
+        pass
+    s.close()
+
+
+def type_on_screen(text):
+    for char in text:
+        monitor_cmd(f"sendkey {key_name(char)}")
+    monitor_cmd("sendkey ret")
+
+
 sock = connect(SOCK)
 
+luks_base = 0
 if GRUB_DOWN >= 0:
     # The menu is printed on the serial console; wait for it, then pick an entry
     # with real ANSI arrow keys so the selection is exactly what a user does.
-    if wait_for([b"MahaOS", b"GNU GRUB"], LOGIN_TIMEOUT, "GRUB menu"):
+    # On an encrypted (EXPERIMENTAL LUKS1) disk GRUB_ENABLE_CRYPTODISK=y makes
+    # GRUB ask for the passphrase BEFORE it can read grub.cfg and draw the
+    # menu, so answer any such prompt while waiting for the menu.
+    menu_seen = False
+    grub_deadline = time.time() + LOGIN_TIMEOUT
+    grub_offset = 0
+    while time.time() < grub_deadline:
+        pump()
+        if LUKS_PASS:
+            chunk = seen[grub_offset:]
+            m = re.search(rb"(?i)enter passphrase[^\r\n]*", chunk)
+            if m:
+                time.sleep(0.3)
+                send(LUKS_PASS + "\n")
+                grub_offset += m.end()
+                continue
+        if b"MahaOS" in seen or b"GNU GRUB" in seen:
+            menu_seen = True
+            break
+    if not menu_seen:
+        print("GRUB menu never appeared on the serial console", file=sys.stderr)
+    else:
         # "GNU GRUB version" is printed before the entry list is drawn; arrow
         # keys sent in that gap are lost and GRUB boots the default entry.
         wait_for([b"with Linux", b"Snapshots"], 20, "GRUB menu entries")
@@ -128,6 +187,9 @@ if GRUB_DOWN >= 0:
             for _ in range(GRUB_LEAF):
                 sock.sendall(b"\x1b[B")  # Down to the kernel entry
                 time.sleep(0.4)
+        # Prompts after this point (second GRUB unlock for a snapshot entry,
+        # initramfs encrypt hook) are new output, not the first GRUB prompt.
+        luks_base = len(seen)
         sock.sendall(b"\r")  # Enter: boot
         if GRUB_LEAF >= 0:
             print(
@@ -143,8 +205,61 @@ if GRUB_DOWN >= 0:
             )
         else:
             print(f"GRUB: selected entry {GRUB_DOWN}", file=sys.stderr)
-    else:
-        print("GRUB menu never appeared on the serial console", file=sys.stderr)
+
+# Encrypted disk: answer the initramfs (and any snapshot cryptomount) passphrase
+# prompts, looking only at output produced after the GRUB menu choice.
+if LUKS_PASS:
+    answered = luks_base
+    pass_deadline = time.time() + LOGIN_TIMEOUT
+    idle_since = time.time()
+    while time.time() < pass_deadline:
+        pump()
+        chunk = seen[answered:]
+        m = re.search(
+            rb"(?i)(enter passphrase[^\r\n:]*|passphrase for [^\r\n:]*|enter password[^\r\n:]*)",
+            chunk,
+        )
+        if m:
+            time.sleep(0.3)
+            send(LUKS_PASS + "\n")
+            answered += m.end()
+            idle_since = time.time()
+            continue
+        loading_now = (
+            b"Loading initial ramdisk" in seen[luks_base:]
+            or b"Loading Initramfs:" in seen[luks_base:]
+        )
+        if b"login:" in seen[luks_base:]:
+            break
+        if loading_now:
+            # Kernel is starting the initramfs: the next passphrase prompt is
+            # Plymouth's graphical one, answered below with monitor keys.
+            break
+        if time.time() - idle_since > 30:
+            break
+    kernel_loading = (
+        b"Loading initial ramdisk" in seen[luks_base:]
+        or b"Loading Initramfs:" in seen[luks_base:]
+    )
+    if QEMU_MON and kernel_loading:
+        # Wait until Plymouth and the encrypt hook are likely to be waiting,
+        # then type the passphrase on the graphical console. Retry every few
+        # seconds until the serial login prompt appears; keys pressed before
+        # the prompt is ready are lost, not buffered by the initramfs.
+        ply_deadline = time.time() + LOGIN_TIMEOUT
+        sent = 0
+        next_send = time.time() + 4
+        while time.time() < ply_deadline:
+            pump()
+            if b"login:" in seen[luks_base:]:
+                break
+            if time.time() >= next_send:
+                type_on_screen(LUKS_PASS)
+                sent += 1
+                next_send = time.time() + 5
+                if sent >= 8:
+                    break
+            time.sleep(0.2)
 
 # The serial chardev is `server,nowait`: whatever the getty printed while no
 # client was connected is gone, and agetty does not reprint "login:" on its own.

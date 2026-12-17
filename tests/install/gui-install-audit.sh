@@ -81,7 +81,29 @@ esp_type=$(blkid -s TYPE -o value "${DISK}1" 2>/dev/null)
 root_type=$(blkid -s TYPE -o value "${DISK}2" 2>/dev/null)
 echo "${DISK}1 type=${esp_type:-none}  ${DISK}2 type=${root_type:-none}"
 [[ "$esp_type" == "vfat" ]] || fail "${DISK}1 is not FAT32 (got '${esp_type:-none}')"
-[[ "$root_type" == "btrfs" ]] || fail "${DISK}2 is not Btrfs (got '${root_type:-none}')"
+root_dev="${DISK}2"
+if [[ "$root_type" == "crypto_LUKS" ]]; then
+  echo "--- root partition is LUKS (EXPERIMENTAL encryption): unlocking for the audit"
+  cryptsetup luksDump "${DISK}2" 2>/dev/null | grep -qE 'Version:[[:space:]]*1' \
+    && ok "${DISK}2 is a LUKS1 container" || fail "${DISK}2 is not LUKS1"
+  # The live installer leaves the container mapped (luks-<uuid>); reuse that
+  # mapper because cryptsetup open refuses a device that is already mapped.
+  existing_mapper="$(lsblk -ln -o NAME,TYPE "${DISK}2" 2>/dev/null | awk '$2 == "crypt" { print "/dev/mapper/" $1; exit }')"
+  if [[ -n "$existing_mapper" && -b "$existing_mapper" ]]; then
+    root_dev="$existing_mapper"
+    root_type=$(blkid -s TYPE -o value "$root_dev" 2>/dev/null)
+    ok "using the installer's LUKS mapper $root_dev (type ${root_type:-none})"
+  elif [[ -z "${LUKS_PASS:-}" ]]; then
+    fail "root is encrypted but LUKS_PASS is empty; cannot audit it"
+  else
+    printf '%s' "$LUKS_PASS" | cryptsetup open --type luks "${DISK}2" auditroot \
+      || fail "cannot unlock ${DISK}2 with the supplied LUKS_PASS"
+    root_dev=/dev/mapper/auditroot
+    root_type=$(blkid -s TYPE -o value "$root_dev" 2>/dev/null)
+    ok "unlocked ${DISK}2 at $root_dev (type ${root_type:-none})"
+  fi
+fi
+[[ "$root_type" == "btrfs" ]] || fail "the root filesystem is not Btrfs (got '${root_type:-none}')"
 
 CONF=/etc/calamares/modules
 root_subvol=$(awk '
@@ -101,7 +123,7 @@ echo "home subvolume from mount.conf: ${home_subvol:-<none>}"
 TARGET=/var/tmp/gui-audit-root
 mkdir -p "$TARGET"
 if ! mountpoint -q "$TARGET"; then
-  mount -o "ro,subvol=$root_subvol" "${DISK}2" "$TARGET" || fail "cannot mount ${DISK}2 subvol $root_subvol read-only"
+  mount -o "ro,subvol=$root_subvol" "$root_dev" "$TARGET" || fail "cannot mount $root_dev subvol $root_subvol read-only"
 fi
 # /var/log is its own subvolume (@log) on MahaOS; without mounting it here the
 # audit would look at an empty /var/log on the root subvolume and miss
@@ -114,7 +136,7 @@ log_subvol=$(awk '
 log_subvol=${log_subvol:-/@log}
 echo "log subvolume from mount.conf: $log_subvol"
 mkdir -p "$TARGET/var/log"
-mount -o "ro,subvol=$log_subvol" "${DISK}2" "$TARGET/var/log" \
+mount -o "ro,subvol=$log_subvol" "$root_dev" "$TARGET/var/log" \
   || fail "cannot mount subvol $log_subvol at /var/log"
 # The ESP is its own filesystem; without this the audit would look for GRUB in
 # an empty /boot/efi directory.
@@ -124,7 +146,7 @@ mount -o ro "${DISK}1" "$TARGET/boot/efi" || fail "cannot mount the ESP ${DISK}1
 # is mounted too.
 if [[ -n "$home_subvol" ]]; then
   mkdir -p "$TARGET/home"
-  mount -o "ro,subvol=$home_subvol" "${DISK}2" "$TARGET/home" || fail "cannot mount subvol $home_subvol at /home"
+  mount -o "ro,subvol=$home_subvol" "$root_dev" "$TARGET/home" || fail "cannot mount subvol $home_subvol at /home"
 fi
 # Snapshots live in their own subvolume mounted at /.snapshots; without this the
 # audit would inspect an empty directory and never see the initial snapshot.
@@ -137,7 +159,7 @@ snapshots_subvol=$(awk '
 snapshots_subvol=${snapshots_subvol:-/@snapshots}
 echo "snapshots subvolume from mount.conf: $snapshots_subvol"
 mkdir -p "$TARGET/.snapshots"
-mount -o "ro,subvol=$snapshots_subvol" "${DISK}2" "$TARGET/.snapshots" \
+mount -o "ro,subvol=$snapshots_subvol" "$root_dev" "$TARGET/.snapshots" \
   || fail "cannot mount subvol $snapshots_subvol at /.snapshots"
 echo "--- ESP contents"
 find "$TARGET/boot/efi" -maxdepth 3 -name '*.efi' -o -maxdepth 3 -name 'grub.cfg' | head -10
@@ -329,7 +351,7 @@ echo "--- GRUB's own reader against the installed disk"
 if command -v grub-fstest >/dev/null 2>&1; then
   for k in linux linux-lts; do
     rm -f "/tmp/k-read-$k"
-    grub-fstest "${DISK}2" cp "/@/boot/vmlinuz-$k" "/tmp/k-read-$k" >/dev/null 2>&1
+    grub-fstest "$root_dev" cp "/@/boot/vmlinuz-$k" "/tmp/k-read-$k" >/dev/null 2>&1
     gsize=$(stat -c %s "/tmp/k-read-$k" 2>/dev/null || echo 0)
     dsize=$(stat -c %s "$TARGET/boot/vmlinuz-$k" 2>/dev/null || echo 0)
     if [[ "$gsize" == "$dsize" && "$gsize" != "0" ]]; then
@@ -568,6 +590,27 @@ if [[ -f "$TARGET/var/log/mahaos/hardware.log" ]]; then
   grep -q '^thermald: skip: virtual machine' "$TARGET/var/log/mahaos/hardware.log" \
     && ok "hardware.log records thermald skipped in the QEMU guest" \
     || fail "hardware.log does not show thermald skipped in the QEMU guest"
+fi
+
+if [[ "$(blkid -s TYPE -o value "${DISK}2" 2>/dev/null)" == "crypto_LUKS" ]]; then
+  echo "--- M5 extra checks for the encrypted (EXPERIMENTAL LUKS1) install"
+  grep -q '^/dev/mapper/' "$TARGET/etc/fstab" \
+    && ok "target fstab mounts root from /dev/mapper" || fail "target fstab has no /dev/mapper root"
+  grep -qE '^HOOKS=.* block encrypt filesystems' "$TARGET/etc/mkinitcpio.conf" \
+    && ok "target mkinitcpio.conf has the encrypt hook" || fail "target mkinitcpio.conf lacks the encrypt hook"
+  grep -q 'GRUB_ENABLE_CRYPTODISK=y' "$TARGET/etc/default/grub" \
+    && ok "target GRUB_ENABLE_CRYPTODISK=y" || fail "target GRUB_ENABLE_CRYPTODISK is missing"
+  grep -q 'cryptdevice=UUID=' "$TARGET/boot/grub/grub.cfg" \
+    && ok "target grub.cfg has cryptdevice=UUID=" || fail "target grub.cfg lacks cryptdevice="
+  grep -q 'root=/dev/mapper/' "$TARGET/boot/grub/grub.cfg" \
+    && ok "target grub.cfg boots root=/dev/mapper/..." || fail "target grub.cfg lacks root=/dev/mapper/..."
+  grep -q '^GRUB_BTRFS_ENABLE_CRYPTODISK="true"' "$TARGET/etc/default/grub-btrfs/config" \
+    && ok "grub-btrfs cryptodisk is enabled for snapshots" || fail "grub-btrfs cryptodisk is not enabled"
+  if [[ -f "$TARGET/boot/grub/grub-btrfs.cfg" ]]; then
+    grep -q 'cryptomount -u' "$TARGET/boot/grub/grub-btrfs.cfg" \
+      && ok "grub-btrfs.cfg unlocks the LUKS container with cryptomount -u" \
+      || fail "grub-btrfs.cfg has no cryptomount -u line"
+  fi
 fi
 
 echo "--- live-only artefacts must be gone"

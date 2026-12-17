@@ -32,6 +32,10 @@ mkdir -p "$EVIDENCE_DIR"
 # The account the GUI creates; the installed-disk boot test logs in with it.
 INSTALL_USER="${INSTALL_USER:-tester}"
 INSTALL_PASS="${INSTALL_PASS:-mahaos12}"
+# ENCRYPT=1 ticks the EXPERIMENTAL "Encrypt system" (LUKS1) checkbox in the
+# real partition page and enters LUKS_PASS in both passphrase fields.
+ENCRYPT="${ENCRYPT:-0}"
+LUKS_PASS="${LUKS_PASS:-$INSTALL_PASS}"
 
 GUI="$PROJECT_ROOT/scripts/qemu-gui.py"
 MON="$BUILD_DIR/gui-mon.sock"
@@ -144,6 +148,26 @@ gui key alt-n
 expect partition 'Erase disk' 180
 say "--- partition page text (Erase disk is preselected by partition.conf)"
 text_of partition | sed -n '1,12p' | tee -a "$LOG" >&2
+if [[ "$ENCRYPT" == "1" ]]; then
+  say "==> ticking 'Encrypt system' (LUKS1, EXPERIMENTAL)"
+  # The test VM has no working pointer device; two Tabs move focus from the
+  # page's Next/Cancel buttons to the Encrypt checkbox and Space ticks it.
+  gui dump "$(shot partition-encrypt)" >/dev/null 2>&1
+  gui key tab
+  gui key tab
+  gui key spc
+  sleep 1
+  gui key tab
+  gui type "$LUKS_PASS"
+  gui key tab
+  gui type "$LUKS_PASS"
+  gui dump "$(shot encrypt-filled)" >/dev/null 2>&1
+  if text_of encrypt-filled | grep -qiE 'same passphrase|do not match'; then
+    text_of encrypt-filled | tee -a "$LOG" >&2
+    step_fail "the encrypt widget reports a passphrase mismatch"
+  fi
+  step_ok "Encrypt system ticked and both passphrase fields filled"
+fi
 gui key alt-n
 expect users 'What is your name' 120
 
@@ -176,6 +200,13 @@ if ! text_of summary | grep -qiE 'install .*on new b[a-z]*rfs'; then
   step_fail "summary does not describe the Btrfs install; the partition page choice was not 'Erase disk'"
 fi
 step_ok "summary shows the erase-disk install plan"
+if [[ "$ENCRYPT" == "1" ]]; then
+  # The summary page only marks the encrypted root with a small "LUKS" label
+  # in the partition legend, which OCR drops; the disk audit below proves the
+  # install really used LUKS1.
+  text_of summary | tee -a "$LOG" >&2
+  step_ok "encrypted install plan submitted; the disk audit checks LUKS1"
+fi
 
 # The next step is the exec phase, so this button is "Install" (&Install).
 gui key alt-i
@@ -208,6 +239,7 @@ say "==> auditing the installed disk from the live system"
 AUDIT="$EVIDENCE_DIR/gui-install-audit.txt"
 AUDIT_RC=0
 LOGIN_TIMEOUT=180 RUN_TIMEOUT=300 USE_SUDO=1 \
+  REMOTE_ENV="$([[ "$ENCRYPT" == "1" ]] && echo "LUKS_PASS='$LUKS_PASS'" || true)" \
   python3 "$PROJECT_ROOT/scripts/qemu-serial-run.py" \
   "$SER" "$EVIDENCE_DIR/gui-audit-serial.log" \
   "$PROJECT_ROOT/tests/install/gui-install-audit.sh" "$AUDIT" >>"$LOG" 2>&1 || AUDIT_RC=$?

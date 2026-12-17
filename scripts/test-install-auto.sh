@@ -54,6 +54,8 @@ require qemu-system-x86_64 qemu-img python3
 
 DISK="$BUILD_DIR/test-disk.qcow2"
 DISK_SIZE="${DISK_SIZE:-40G}"
+# Optional passphrase for an encrypted (EXPERIMENTAL LUKS1) installed disk.
+LUKS_PASS="${LUKS_PASS:-}"
 ISO="$(find "$OUT_DIR" -maxdepth 1 -name 'mahaos-*.iso' -type f | sort | tail -1)"
 EVIDENCE_DIR="${EVIDENCE_DIR:-$PROJECT_ROOT/tests/evidence/$(date +%Y-%m-%d)}"
 mkdir -p "$EVIDENCE_DIR"
@@ -235,8 +237,8 @@ case "$MODE" in
     : >"$SNAP_LOG"
     snap_status=0
     pass="${INSTALL_PASS:-test}"
-    GRUB_DOWN=0 LIVE_USER="${INSTALL_USER:-tester}" LIVE_PASS="$pass" \
-      USE_SUDO=0 REMOTE_ENV="INSTALL_PASS='$pass'" \
+    GRUB_DOWN=0 LIVE_USER="${INSTALL_USER:-tester}" LIVE_PASS="$pass" LUKS_PASS="$LUKS_PASS" \
+      QEMU_MON="$MON_SOCK" USE_SUDO=0 REMOTE_ENV="INSTALL_PASS='$pass'" \
       LOGIN_TIMEOUT=300 RUN_TIMEOUT="${SNAPSHOT_TIMEOUT:-2400}" \
       python3 "$PROJECT_ROOT/scripts/qemu-serial-run.py" \
       "$SER_SOCK" "$SNAP_LOG" "$PROJECT_ROOT/tests/install/snapshots-check.sh" "$SNAP_SUMMARY" \
@@ -282,8 +284,8 @@ case "$MODE" in
     pass="${INSTALL_PASS:-test}"
     GRUB_DOWN="$grub_down" GRUB_RIGHT="$grub_right" GRUB_SUB_DOWN="$grub_sub_down" \
       GRUB_LEAF="$grub_leaf" \
-      LIVE_USER="${INSTALL_USER:-tester}" LIVE_PASS="$pass" \
-      USE_SUDO=0 REMOTE_ENV="INSTALL_PASS='$pass'" \
+      LIVE_USER="${INSTALL_USER:-tester}" LIVE_PASS="$pass" LUKS_PASS="$LUKS_PASS" \
+      QEMU_MON="$MON_SOCK" USE_SUDO=0 REMOTE_ENV="INSTALL_PASS='$pass'" \
       LOGIN_TIMEOUT=300 RUN_TIMEOUT="${SNAPSHOT_TIMEOUT:-2400}" \
       python3 "$PROJECT_ROOT/scripts/qemu-serial-run.py" \
       "$SER_SOCK" "$SNAPBOOT_LOG" "$PROJECT_ROOT/tests/install/snapshot-boot-check.sh" "$SNAPBOOT_SUMMARY" \
@@ -327,7 +329,8 @@ case "$MODE" in
       run_status=0
       # INSTALL_PASS lets verify-installed.sh prove that `sudo` really elevates
       # for this account (the wheel rule), which is needed by every recovery step.
-      GRUB_DOWN="$GRUB_INDEX" LIVE_USER="${INSTALL_USER:-tester}" LIVE_PASS="${INSTALL_PASS:-test}" USE_SUDO=0 \
+      GRUB_DOWN="$GRUB_INDEX" LIVE_USER="${INSTALL_USER:-tester}" LIVE_PASS="${INSTALL_PASS:-test}" \
+        LUKS_PASS="$LUKS_PASS" QEMU_MON="$MON_SOCK" USE_SUDO=0 \
         REMOTE_ENV="INSTALL_PASS='${INSTALL_PASS:-test}'" \
         LOGIN_TIMEOUT=300 RUN_TIMEOUT=900 \
         python3 "$PROJECT_ROOT/scripts/qemu-serial-run.py" \

@@ -51,6 +51,20 @@ run_root() { # run_root <command...>
 
 DISK="${MAHAOS_TEST_DISK:-/dev/vda2}"
 ESP="${MAHAOS_TEST_ESP:-/dev/vda1}"
+# Encrypted (EXPERIMENTAL LUKS1) root: /dev/vda2 is the LUKS container, and the
+# booted system already has the mapper open as its root device. Mount the
+# btrfs top level through that mapper.
+if [[ "$(run_root blkid -s TYPE -o value "$DISK" 2>/dev/null)" == "crypto_LUKS" ]]; then
+  # On a snapshot boot / is an overlay, not the mapper, so find the dm device
+  # that sits on the LUKS partition in sysfs.
+  root_mapper="$(lsblk -ln -o NAME,TYPE "$DISK" 2>/dev/null | awk '$2 == "crypt" { print "/dev/mapper/" $1; exit }')"
+  if [[ "$root_mapper" == /dev/mapper/* && -b "$root_mapper" ]]; then
+    DISK="$root_mapper"
+    echo "=== encrypted root: using mapper $DISK for the btrfs top level"
+  else
+    fail "encrypted root: cannot find the open LUKS mapper for $DISK"
+  fi
+fi
 
 echo "=== booted from the Snapshots submenu"
 cat /proc/cmdline | tr ' ' '\n' | grep -E '^(root|rootflags)=' || true

@@ -94,7 +94,10 @@ echo ":: [mahaos] restoring /etc/mkinitcpio.conf"
 cat >/etc/mkinitcpio.conf <<'EOF'
 # Generated for the installed system by MahaOS post-install.
 # btrfs is built into the module list so the root subvolume can be mounted
-# before udev settles; sd-encrypt is unnecessary because LUKS1 is unlocked by GRUB.
+# before udev settles. On an encrypted root (M5 part 5, EXPERIMENTAL LUKS1)
+# GRUB unlocks the partition and passes cryptdevice=... to the kernel; the
+# encrypt hook below is added only in that case so the initramfs maps
+# /dev/mapper/<mapper> before mounting the root subvolume.
 #
 # grub-btrfs-overlayfs (from grub-btrfs, the upstream-documented Arch setup) is the
 # last hook: a snapshot booted from the GRUB "Snapshots" submenu is a read-only
@@ -112,6 +115,16 @@ FILES=()
 HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs)
 COMPRESSION="zstd"
 EOF
+
+# Encrypted root (LUKS1, experimental): Calamares writes the root entry in
+# /etc/fstab as /dev/mapper/<mapper>. The encrypt hook (after block, before
+# filesystems) unlocks the LUKS1 container from the cryptdevice= kernel
+# parameter that grubcfg puts on the kernel command line.
+root_fs="$(awk '$2 == "/" { print $1; exit }' /etc/fstab 2>/dev/null || true)"
+if [[ "$root_fs" == /dev/mapper/* ]]; then
+  sed -i 's/ block filesystems / block encrypt filesystems /' /etc/mkinitcpio.conf
+  echo ":: [mahaos] encrypted root ($root_fs): adding encrypt hook to the initramfs"
+fi
 
 # Remove the archiso presets the live image carries.
 rm -f /etc/mkinitcpio.d/archiso.preset

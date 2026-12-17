@@ -132,6 +132,25 @@ GRUB_BTRFS_IGNORE_SPECIFIC_PATH=("@")
 GRUB_BTRFS_IGNORE_PREFIX_PATH=("var/lib/docker" "@var/lib/docker" "@/var/lib/docker" "var/lib/containers" "@var/lib/containers" "@/var/lib/containers")
 EOF
 
+# Encrypted root (M5 part 5, EXPERIMENTAL LUKS1): a snapshot entry must unlock
+# the LUKS container before GRUB can read its kernels. grub-btrfs 4.14's
+# 41_snapshots-btrfs script extracts the UUID with a regex that expects the
+# mapper to be named "cryptdev"; Calamares names it luks-<uuid>, so accept any
+# mapper name in that regex.
+root_fs="$(awk '$2 == "/" { print $1; exit }' /etc/fstab 2>/dev/null || true)"
+if [[ "$root_fs" == /dev/mapper/* ]]; then
+  cat >>/etc/default/grub-btrfs/config <<'EOF'
+
+# Encrypted root: unlock the LUKS container before reading snapshot kernels.
+GRUB_BTRFS_ENABLE_CRYPTODISK="true"
+EOF
+  if [[ -f /etc/grub.d/41_snapshots-btrfs ]]; then
+    sed -i 's|(?<=cryptdevice=UUID=).*(?=:cryptdev)|(?<=cryptdevice=UUID=)[^: ]*|' \
+      /etc/grub.d/41_snapshots-btrfs
+    echo ":: [mahaos] encrypted root: enabled grub-btrfs cryptodisk support"
+  fi
+fi
+
 # snap-pac reads /etc/snap-pac.ini when present, and every section name is a
 # SNAPPER CONFIGURATION to snapshot (snap-pac(8)): [root] is the one that exists
 # here. A section that is not a snapper config makes the pre-transaction hook
